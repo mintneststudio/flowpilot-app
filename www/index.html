@@ -58,6 +58,25 @@ h2{font-size:13.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercas
 .proxy-result.ok{background:#ecfdf5;border:1.5px solid #6ee7b7;color:#065f46}
 .proxy-result.fail{background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b}
 .proxy-result.info{background:var(--brand-soft);border:1.5px solid #c7ccff;color:#312e81}
+.behavior-box{background:linear-gradient(135deg,#eef0ff,#ecfdf5);border:1.5px solid #c7ccff;border-radius:14px;padding:14px;margin-bottom:12px}
+.behavior-box h3{font-size:16px;margin-bottom:4px}
+.advanced-steps{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;margin-bottom:12px}
+.advanced-steps>summary{font-weight:900;min-height:44px}
+.step-card.disabled{opacity:.58}
+.step-status{font-size:12px;font-weight:800;color:var(--mut);white-space:nowrap}
+.run-steps{display:grid;gap:7px;margin-bottom:12px}
+.run-step{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:11px;padding:9px 11px;background:#fff;min-width:0}
+.run-step b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.run-step span{font-size:12.5px;font-weight:800;color:var(--mut);text-align:right;overflow-wrap:anywhere}
+.run-step.running{border-color:var(--blu);background:#eef0ff}
+.run-step.done{border-color:#6ee7b7;background:#ecfdf5}
+.run-step.failed{border-color:#fca5a5;background:#fef2f2}
+.run-step.skipped{border-color:#fcd34d;background:#fffbeb}
+.check-row{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--txt);min-height:44px}
+.check-row input{width:24px;height:24px;min-height:24px;flex:0 0 auto}
+#viewBox{margin:0 auto;transition:width .2s ease,height .2s ease}
+#viewBox iframe{transform-origin:top left}
+@media(max-width:760px){.behavior-fields{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 </head>
 <body>
@@ -83,27 +102,86 @@ h2{font-size:13.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercas
 
   <!-- SETUPS -->
   <section class="screen" id="scr-setups">
-    <div class="card">
+    <div class="behavior-box">
+      <h3>🎯 Behavior</h3>
       <div class="meta" id="setupFor"></div>
+      <label>Website</label>
+      <input id="behaviorUrl" value="https://example.com" placeholder="https://example.com" inputmode="url" autocomplete="off">
+      <div class="behavior-fields" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><label>Behavior</label>
+          <select id="behaviorPreset">
+            <option value="reader">Reader</option>
+            <option value="explorer">Explorer</option>
+            <option value="product">Product Tester</option>
+            <option value="form">Form Tester</option>
+            <option value="monitor">Monitor</option>
+            <option value="slow">Slow Mobile</option>
+            <option value="fast">Fast</option>
+            <option value="custom">Custom</option>
+          </select></div>
+        <div><label>Device</label>
+          <select id="devicePreset">
+            <option value="android">Android Phone</option>
+            <option value="iphone">iPhone</option>
+            <option value="tablet">Tablet</option>
+            <option value="windows">Windows PC</option>
+            <option value="mac">Mac</option>
+          </select></div>
+        <div><label>Language</label>
+          <select id="languagePreset">
+            <option value="en-US">English (US)</option>
+            <option value="en-GB">English (UK)</option>
+            <option value="ur-PK">Urdu</option>
+            <option value="de-DE">German</option>
+          </select></div>
+        <div><label>View size</label><div class="meta" id="deviceSize" style="font-size:14px;padding-top:14px"></div></div>
+      </div>
+    </div>
+    <details class="advanced-steps" id="advancedSteps">
+      <summary>Advanced steps</summary>
       <label>Add setup</label>
       <select id="addStep">
         <option value="">+ Add a setup…</option>
-        <option value="open">Open Website</option>
-        <option value="wait">Wait</option>
-        <option value="scroll">Scroll</option>
-        <option value="click">Click Element</option>
-        <option value="js">Run JavaScript</option>
-        <option value="reload">Auto Reload Page</option>
+        <option value="open">🌐 Open Website</option>
+        <option value="wait">⏳ Wait</option>
+        <option value="scroll">📜 Scroll</option>
+        <option value="click">👆 Click Element</option>
+        <option value="back">↩️ Back</option>
+        <option value="form">📝 Fill Form</option>
+        <option value="js">💻 Run JavaScript</option>
+        <option value="reload">🔄 Auto Reload Page</option>
       </select>
-      <label>Traffic source</label>
-      <select id="sourceSel">
-        <option>Direct</option><option>Google</option><option>Facebook</option>
-        <option>Instagram</option><option>TikTok</option><option>YouTube</option>
-        <option>Pinterest</option><option>WhatsApp</option>
-      </select>
-      <button id="btnCopyAll" style="width:100%;margin-top:12px"> Copy this setup to all profiles</button>
-    </div>
-    <div id="stepList"></div>
+      <h2 style="margin-top:18px">🚦 Traffic source</h2>
+      <div class="grid2">
+        <div><label>Source</label>
+          <select id="trafficSource">
+            <option value="direct">Direct</option>
+            <option value="google">Google</option>
+            <option value="facebook">Facebook</option>
+            <option value="instagram">Instagram</option>
+            <option value="tiktok">TikTok</option>
+            <option value="youtube">YouTube</option>
+            <option value="twitter">Twitter / X</option>
+            <option value="pinterest">Pinterest</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="custom">Custom…</option>
+          </select></div>
+        <div><label>Campaign name</label>
+          <input id="utmCampaign" value="flowpilot" placeholder="flowpilot" autocomplete="off"></div>
+      </div>
+      <div id="customSourceWrap" hidden>
+        <label>Custom source</label>
+        <input id="customSource" placeholder="example.com" autocomplete="off">
+      </div>
+      <div class="grid2">
+        <label class="check-row"><input type="checkbox" id="viaSource" checked> Open source first</label>
+        <div><label>Stay (seconds)</label>
+          <input type="number" id="viaDelay" value="2" min="0" max="30" step="0.5" inputmode="decimal"></div>
+      </div>
+      <div class="small" id="sourcePreview"></div>
+      <div id="stepList" style="margin-top:14px"></div>
+      <button id="btnCopyAll" style="width:100%;margin-top:12px">📋 Copy this setup to all profiles</button>
+    </details>
   </section>
 
   <!-- RUN -->
@@ -115,7 +193,9 @@ h2{font-size:13.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercas
         <button class="btn-blu" id="btnRunAll">▶▶ Run all</button>
         <button class="btn-red" id="btnStop" disabled>■ Stop</button>
       </div>
+      <button id="btnOpenView" style="width:100%;margin-top:8px">👁️ Open View Panel</button>
     </div>
+    <div id="runSteps" class="run-steps"></div>
     <div id="log"></div>
   </section>
 
@@ -174,12 +254,144 @@ h2{font-size:13.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercas
 const $=s=>document.querySelector(s);
 const Native=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.FlowBrowser)||null;
 const RELOAD_SCRIPT=`(async()=>{const DELAY_MS=5000;await new Promise(r=>setTimeout(r,DELAY_MS));location.reload();})();`;
-let S=load();
-function load(){try{const s=JSON.parse(localStorage.getItem('flowpilot_app_v1'));if(s&&s.profiles&&s.profiles.length)return s;}catch(e){}
-  const p=mkProfile('Profile 1');return{profiles:[p],activeId:p.id,showAll:false,proxyShowAll:false,lastIp:'',ipSave:true,ipHistory:[]};}
-function save(){localStorage.setItem('flowpilot_app_v1',JSON.stringify(S));}
+/* ---------- fixed behavior presets (website wala system) ---------- */
+const BEHAVIOR_DEFS={reader:'Reader',explorer:'Explorer',product:'Product Tester',
+  form:'Form Tester',monitor:'Monitor',slow:'Slow Mobile',fast:'Fast',custom:'Custom'};
+const DEVICE_DEFS={
+  android:{label:'Android Phone',width:390,height:844,
+    userAgent:'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'},
+  iphone:{label:'iPhone',width:393,height:852,
+    userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'},
+  tablet:{label:'Tablet',width:820,height:1180,
+    userAgent:'Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'},
+  windows:{label:'Windows PC',width:1366,height:768,
+    userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'},
+  mac:{label:'Mac',width:1440,height:900,
+    userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15'}
+};
+const LANGUAGE_DEFS={'en-US':'English (US)','en-GB':'English (UK)','ur-PK':'Urdu','de-DE':'German'};
+const SOURCE_DEFS={
+  direct:{label:'Direct',source:'',medium:'',url:''},
+  google:{label:'Google',source:'google',medium:'organic',url:'https://www.google.com/'},
+  facebook:{label:'Facebook',source:'facebook',medium:'social',url:'https://www.facebook.com/'},
+  instagram:{label:'Instagram',source:'instagram',medium:'social',url:'https://www.instagram.com/'},
+  tiktok:{label:'TikTok',source:'tiktok',medium:'social',url:'https://www.tiktok.com/'},
+  youtube:{label:'YouTube',source:'youtube',medium:'social',url:'https://www.youtube.com/'},
+  twitter:{label:'Twitter / X',source:'twitter',medium:'social',url:'https://x.com/'},
+  pinterest:{label:'Pinterest',source:'pinterest',medium:'social',url:'https://www.pinterest.com/'},
+  whatsapp:{label:'WhatsApp',source:'whatsapp',medium:'social',url:'https://www.whatsapp.com/'},
+  custom:{label:'Custom',source:'',medium:'referral',url:''}
+};
 function uid(){return Math.random().toString(36).slice(2,9);}
-function mkProfile(name){return{id:uid(),name,proxy:{type:'http',host:'',port:'',user:'',pass:''},steps:[],source:'Direct',page:'',status:'Ready',dataEstBytes:0};}
+function behaviorLabel(name){return BEHAVIOR_DEFS[name]||'Custom';}
+function deviceOf(p){return DEVICE_DEFS[p&&p.device]||DEVICE_DEFS.android;}
+function defaultTraffic(){return{source:'direct',custom:'',campaign:'flowpilot',viaSource:true,viaDelay:2};}
+function normTraffic(t,legacySource){
+  if(t&&SOURCE_DEFS[t.source])return{source:t.source,custom:String(t.custom||''),
+    campaign:String(t.campaign??'flowpilot'),viaSource:t.viaSource!==false,
+    viaDelay:Math.min(30,Math.max(0,parseFloat(t.viaDelay??2)||0))};
+  const key=String(legacySource||'Direct').toLowerCase().replace(/[^a-z]/g,'');
+  const map={direct:'direct',google:'google',facebook:'facebook',instagram:'instagram',
+    tiktok:'tiktok',youtube:'youtube',twitter:'twitter',twitterx:'twitter',
+    pinterest:'pinterest',whatsapp:'whatsapp',custom:'custom'};
+  const out=defaultTraffic();out.source=map[key]||'direct';return out;
+}
+function mkStep(t,data){
+  const base={open:{type:t,url:'https://example.com',waitLoad:true},
+    wait:{type:t,sec:3},scroll:{type:t,percent:50,smooth:true},
+    click:{type:t,mode:'selector',sel:'',text:''},back:{type:t,waitLoad:true},
+    form:{type:t,name:'Test User',email:'test@example.com',
+      message:'Hello, this is a test message.',submit:false},
+    js:{type:t,code:'document.title;'},
+    reload:{type:t,url:'',sec:5,mode:'until',times:10,count:0}}[t]||{type:t};
+  return Object.assign({id:uid(),enabled:true},base,data||{});
+}
+function makeBehaviorSteps(name,url){
+  const site=String(url||'https://example.com').trim()||'https://example.com';
+  const open=()=>mkStep('open',{url:site,waitLoad:true});
+  const wait=sec=>mkStep('wait',{sec});
+  const scroll=percent=>mkStep('scroll',{percent,smooth:true});
+  switch(name){
+    case 'explorer':return[open(),wait(2),scroll(30),
+      mkStep('click',{mode:'menuInternal',sel:'',text:''}),wait(2),scroll(60),
+      mkStep('back',{waitLoad:true}),scroll(100)];
+    case 'product':return[open(),scroll(40),
+      mkStep('click',{mode:'button',sel:'',text:''}),wait(2),scroll(80),scroll(100)];
+    case 'form':return[open(),mkStep('form',{})];
+    case 'monitor':return[open(),scroll(50),
+      mkStep('reload',{url:'',sec:10,mode:'times',times:5,count:5})];
+    case 'slow':return[open(),wait(5),scroll(10),wait(5),scroll(25),wait(5),
+      scroll(40),wait(5),scroll(55),wait(5),scroll(70),wait(5),scroll(85),wait(5),
+      scroll(100),wait(5)];
+    case 'fast':return[open(),wait(1),scroll(50),wait(1),scroll(100)];
+    case 'reader':default:return[open(),wait(3),scroll(25),wait(4),scroll(50),
+      wait(4),scroll(75),wait(4),scroll(100),wait(5)];
+  }
+}
+function normStep(st){
+  if(!st||!st.type)return null;
+  const out=mkStep(st.type);
+  Object.assign(out,JSON.parse(JSON.stringify(st)));
+  out.id=st.id||uid();out.enabled=st.enabled!==false;
+  if(out.type==='wait'&&out.seconds!==undefined&&st.sec===undefined)out.sec=out.seconds;
+  if(out.type==='click'){
+    if(!out.mode)out.mode=out.text&&!out.sel?'text':'selector';
+    out.sel=out.sel||out.selector||'';out.text=out.text||'';
+  }
+  if(out.type==='reload'){
+    if(!out.mode)out.mode=(parseInt(out.count,10)>0)?'times':'until';
+    out.times=parseInt(out.times||out.count,10)||5;
+    out.count=out.mode==='times'?out.times:0;
+    out.sec=parseFloat(out.sec??out.seconds)||5;
+  }
+  if(out.type==='js'&&out.code===undefined)out.code='';
+  return out;
+}
+function websiteFromSteps(steps,fallback){
+  const open=(steps||[]).find(s=>s&&s.type==='open'&&s.url);
+  return String((open&&open.url)||fallback||'https://example.com');
+}
+function mkProfile(name,base){
+  const website=base?String(base.website||websiteFromSteps(base.steps,base.page)):'https://example.com';
+  return{id:uid(),name,
+    proxy:{type:'http',host:'',port:'',user:'',pass:''},
+    behavior:'reader',website,steps:makeBehaviorSteps('reader',website),
+    device:base&&DEVICE_DEFS[base.device]?base.device:'android',
+    language:base&&LANGUAGE_DEFS[base.language]?base.language:'en-US',
+    traffic:base?normTraffic(base.traffic,base.source):defaultTraffic(),
+    source:base?String(base.source||'Direct'):'Direct',
+    page:'',status:'Ready',dataEstBytes:0};
+}
+function normProfile(p){
+  const steps=(Array.isArray(p.steps)?p.steps:[]).map(normStep).filter(Boolean);
+  const website=String(p.website||websiteFromSteps(steps,p.page));
+  const behavior=BEHAVIOR_DEFS[p.behavior]?p.behavior:(steps.length?'custom':'reader');
+  return{id:String(p.id||uid()),name:String(p.name||'Profile'),
+    proxy:Object.assign({type:'http',host:'',port:'',user:'',pass:''},p.proxy||{}),
+    behavior,website,
+    steps:steps.length?steps:makeBehaviorSteps('reader',website),
+    device:DEVICE_DEFS[p.device]?p.device:'android',
+    language:LANGUAGE_DEFS[p.language]?p.language:'en-US',
+    traffic:normTraffic(p.traffic,p.source),
+    source:String(p.source||'Direct'),page:String(p.page||''),
+    status:p.status==='Running'?'Ready':String(p.status||'Ready'),
+    dataEstBytes:parseFloat(p.dataEstBytes)||0};
+}
+let S=load();
+function load(){
+  try{const s=JSON.parse(localStorage.getItem('flowpilot_app_v1'));
+    if(s&&Array.isArray(s.profiles)&&s.profiles.length){
+      s.profiles=s.profiles.map(normProfile);
+      if(!s.profiles.some(p=>p.id===s.activeId))s.activeId=s.profiles[0].id;
+      s.showAll=!!s.showAll;s.proxyShowAll=!!s.proxyShowAll;
+      s.lastIp=s.lastIp||'';s.ipSave=s.ipSave!==false;
+      s.ipHistory=Array.isArray(s.ipHistory)?s.ipHistory:[];
+      return s;
+    }}catch(e){}
+  const p=mkProfile('Profile 1');
+  return{profiles:[p],activeId:p.id,showAll:false,proxyShowAll:false,lastIp:'',ipSave:true,ipHistory:[]};
+}
+function save(){localStorage.setItem('flowpilot_app_v1',JSON.stringify(S));}
 function active(){return S.profiles.find(p=>p.id===S.activeId)||S.profiles[0];}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function log(m){const el=$('#log');el.textContent+=new Date().toLocaleTimeString()+' '+m+'\n';el.scrollTop=el.scrollHeight;}
@@ -203,7 +415,7 @@ function renderProfiles(){
       <input class="pname" value="${esc(p.name)}" data-f="name">
       <span class="badge ${p.status==='Running'?'run':p.status==='Done'?'done':p.status==='Failed'?'fail':p.status==='Stopped'?'stop':''}">${p.status==='Running'?'▶ ':''}${esc(p.status)}</span>
     </div>
-    <div class="meta">${i+1} of ${S.profiles.length} · ${p.steps.length} setups · ${esc(proxyLine(p))}${p.id===S.activeId?' · ● open':''}</div>
+    <div class="meta">${i+1} of ${S.profiles.length} · ${esc(behaviorLabel(p.behavior))} · ${p.steps.length} setups · ${esc(deviceOf(p).label)} · ${esc(LANGUAGE_DEFS[p.language]||p.language)} · ${esc(sourceLabel(p))} · ${esc(proxyLine(p))}${p.id===S.activeId?' · ● open':''}</div>
     <div class="row" style="margin-top:10px">
       <button data-act="open">${p.id===S.activeId?'Open ✓':'Open'}</button>
       <button data-act="dup">Duplicate</button>
@@ -220,8 +432,8 @@ function renderProfiles(){
     });
     card.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
       const act=b.dataset.act;
-      if(act==='open'){S.activeId=p.id;save();await applyProxy(p);render();showScr('setups');}
-      if(act==='dup'){const c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' copy';c.status='Ready';c.dataEstBytes=0;
+      if(act==='open'){S.activeId=p.id;save();await applyProfileEnvironment(p);render();showScr('setups');}
+      if(act==='dup'){const c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' copy';c.status='Ready';c.dataEstBytes=0;c.steps.forEach(st=>st.id=uid());
  S.profiles.splice(S.profiles.indexOf(p)+1,0,c);save();render();}
       if(act==='del'){if(S.profiles.length===1)return alert('One profile must stay.');
         if(!confirm('Delete '+p.name+'?'))return;
@@ -233,50 +445,242 @@ $('#btnViewAll').onclick=()=>{S.showAll=!S.showAll;save();render();};
 $('#btnCreate').onclick=()=>{
   const n=Math.max(1,Math.min(50,parseInt($('#createCount').value)||1));
   const base=active();
-  while(S.profiles.length<n){const p=mkProfile('Profile '+(S.profiles.length+1));
-    p.steps=JSON.parse(JSON.stringify(base.steps));p.source=base.source;S.profiles.push(p);}
-  save();render();log('Profiles: '+S.profiles.length);showScr('setups');};
+  while(S.profiles.length<n){
+    const p=mkProfile('Profile '+(S.profiles.length+1),base);
+    S.profiles.push(p);
+  }
+  save();render();log('Profiles: '+S.profiles.length+' · naye profiles par Reader ready');showScr('setups');};
 $('#btnDeleteAll').onclick=()=>{if(S.profiles.length===1)return;
   if(!confirm('Delete all other profiles? Only '+active().name+' will stay.'))return;
  S.profiles=[active()];save();render();};
 
-/* ---------- setups ---------- */
-const STEP_NAMES={open:'Open Website',wait:'Wait',scroll:'Scroll',click:'Click Element',js:'Run JavaScript',reload:'Auto Reload Page'};
-function mkStep(t){return{open:{type:t,url:''},wait:{type:t,sec:3},scroll:{type:t,percent:50},
-  click:{type:t,sel:''},js:{type:t,code:''},reload:{type:t,sec:5,count:0}}[t];}
-function renderSteps(){
-  const p=active();$('#setupFor').textContent='Setup for: '+p.name;$('#sourceSel').value=p.source;
-  $('#stepList').innerHTML=p.steps.map((st,i)=>`
-  <div class="card">
-    <div class="stepHead"><b>${i+1}. ${STEP_NAMES[st.type]}</b>
-      <button class="iconBtn" data-mv="-1">↑</button><button class="iconBtn" data-mv="1">↓</button>
-      <button class="iconBtn" data-del="1">✕</button></div>
-    ${st.type==='open'?`<label>Website</label><input data-f="url" value="${esc(st.url)}" placeholder="https://example.com" inputmode="url">`:''}
-    ${st.type==='wait'?`<label>Seconds</label><input data-f="sec" type="number" value="${st.sec}" inputmode="numeric">`:''}
-    ${st.type==='scroll'?`<label>Scroll to (% of page)</label><input data-f="percent" type="number" min="0" max="100" step="5" value="${st.percent??50}" inputmode="numeric"><div class="small">0% = top · 50% = middle · 100% = bottom, page jitna bhi lamba ho. Har reload ke baad bhi yahi scroll dobara hoga.</div>`:''}
-    ${st.type==='click'?`<label>Element (CSS selector or text)</label><input data-f="sel" value="${esc(st.sel)}" placeholder="button, a, Download">`:''}
-    ${st.type==='js'?`<label>Code</label><textarea data-f="code">${esc(st.code)}</textarea>
-      <button data-auto="1" style="width:100%;margin-top:8px"> Auto add</button>`:''}
-    ${st.type==='reload'?`<div class="grid2"><div><label>Every seconds</label><input data-f="sec" type="number" value="${st.sec}" inputmode="numeric"></div>
-      <div><label>Times (0 = until Stop)</label><input data-f="count" type="number" value="${st.count}" inputmode="numeric"></div></div>`:''}
-  </div>`).join('')||'<div class="card small">No setups yet. Add one above.</div>';
-  $('#stepList').querySelectorAll('.card').forEach((card,i)=>{
-    const st=p.steps[i];if(!st)return;
-    card.querySelectorAll('[data-f]').forEach(inp=>inp.oninput=()=>{st[inp.dataset.f]=inp.type==='number'?parseFloat(inp.value)||0:inp.value;save();});
-    card.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const j=i+ +b.dataset.mv;
-      if(j<0||j>=p.steps.length)return;[p.steps[i],p.steps[j]]=[p.steps[j],p.steps[i]];save();render();});
-    const del=card.querySelector('[data-del]');if(del)del.onclick=()=>{p.steps.splice(i,1);save();render();};
-    const auto=card.querySelector('[data-auto]');if(auto)auto.onclick=()=>{
-      if(st.code.trim()&&st.code!==RELOAD_SCRIPT&&!confirm('Replace code with auto reload script?'))return;
-      st.code=RELOAD_SCRIPT;save();render();};
-  });
+/* ---------- setups: behavior + device + language + traffic ---------- */
+const STEP_NAMES={open:'🌐 Open Website',wait:'⏳ Wait',scroll:'📜 Scroll',
+  click:'👆 Click Element',back:'↩️ Back',form:'📝 Fill Form',
+  js:'💻 Run JavaScript',reload:'🔄 Auto Reload Page'};
+let runStepStates={},runningProfileId=null;
+function sourceLabel(p){
+  const t=normTraffic(p.traffic,p.source);
+  if(t.source==='custom')return t.custom?('Custom: '+t.custom):'Custom';
+  return SOURCE_DEFS[t.source].label;
 }
-$('#addStep').onchange=e=>{if(!e.target.value)return;active().steps.push(mkStep(e.target.value));
-  e.target.value='';save();render();};
-$('#sourceSel').onchange=e=>{active().source=e.target.value;save();};
-$('#btnCopyAll').onclick=()=>{const p=active();
- S.profiles.forEach(x=>{if(x.id!==p.id){x.steps=JSON.parse(JSON.stringify(p.steps));x.source=p.source;}});
-  save();alert('Setup copied to all '+S.profiles.length+' profiles.');};
+function markCustom(p){if(p.behavior!=='custom'){p.behavior='custom';}}
+function syncSetupUI(p){
+  $('#setupFor').textContent='Setup for: '+p.name;
+  const urlEl=$('#behaviorUrl');
+  if(document.activeElement!==urlEl)urlEl.value=p.website||websiteFromSteps(p.steps,p.page);
+  $('#behaviorPreset').value=BEHAVIOR_DEFS[p.behavior]?p.behavior:'custom';
+  $('#devicePreset').value=DEVICE_DEFS[p.device]?p.device:'android';
+  $('#languagePreset').value=LANGUAGE_DEFS[p.language]?p.language:'en-US';
+  const d=deviceOf(p);
+  $('#deviceSize').textContent=d.width+' × '+d.height;
+  const t=normTraffic(p.traffic,p.source);p.traffic=t;
+  $('#trafficSource').value=t.source;
+  $('#utmCampaign').value=t.campaign;
+  $('#customSource').value=t.custom;
+  $('#customSourceWrap').hidden=t.source!=='custom';
+  $('#viaSource').checked=t.viaSource;
+  $('#viaDelay').value=t.viaDelay;
+  renderSourcePreview(p);
+}
+function customSourceInfo(p){
+  const raw=String(p.traffic.custom||'').trim();
+  if(!raw)return{label:'Custom',source:'custom',medium:'referral',url:''};
+  const url=normUrl(raw);
+  let host=raw.replace(/^https?:\/\//i,'').split('/')[0].replace(/^www\./i,'');
+  const slug=(host.split('.')[0]||'custom').toLowerCase().replace(/[^a-z0-9_-]+/g,'-');
+  return{label:host||'Custom',source:slug||'custom',medium:'referral',url};
+}
+function selectedSource(p){
+  const t=normTraffic(p.traffic,p.source);
+  if(t.source==='direct')return null;
+  const base=t.source==='custom'?customSourceInfo(p):SOURCE_DEFS[t.source];
+  return{...base,campaign:String(t.campaign||'flowpilot').trim()||'flowpilot',
+    viaEnabled:!!t.viaSource,viaDelay:t.viaDelay,viaURL:base.url||''};
+}
+function applyTrafficSource(p,url){
+  const sel=selectedSource(p);if(!sel)return url;
+  try{const u=new URL(url);
+    u.searchParams.set('utm_source',sel.source);
+    u.searchParams.set('utm_medium',sel.medium);
+    u.searchParams.set('utm_campaign',sel.campaign);
+    return u.toString();}catch(e){return url;}
+}
+function renderSourcePreview(p){
+  const el=$('#sourcePreview');if(!el)return;
+  const sel=selectedSource(p);
+  if(!sel){el.textContent='Direct — no UTM tags.';return;}
+  el.textContent=(sel.viaEnabled&&sel.viaURL
+    ?'Pehle '+sel.viaURL+' khulega, phir target. ':'Target seedha khulega. ')
+    +'UTM: utm_source='+sel.source+' · utm_medium='+sel.medium
+    +' · utm_campaign='+sel.campaign;
+}
+function stepFieldsHTML(st){
+  if(st.type==='open')return `<label>Website</label>
+    <input data-f="url" value="${esc(st.url)}" placeholder="https://example.com" inputmode="url">
+    <label class="check-row"><input type="checkbox" data-f="waitLoad" ${st.waitLoad!==false?'checked':''}> Wait for page load</label>`;
+  if(st.type==='wait')return `<label>Seconds</label>
+    <input data-f="sec" type="number" min="0" max="600" step="0.5" value="${st.sec}" inputmode="decimal">`;
+  if(st.type==='scroll')return `<label>Scroll to (% of page)</label>
+    <input data-f="percent" type="number" min="0" max="100" step="5" value="${st.percent??50}" inputmode="numeric">
+    <div class="small">0% top · 50% middle · 100% bottom</div>
+    <label class="check-row"><input type="checkbox" data-f="smooth" ${st.smooth!==false?'checked':''}> Smooth scrolling</label>`;
+  if(st.type==='click')return `<label>Click target</label>
+    <select data-f="mode">
+      <option value="selector" ${st.mode==='selector'?'selected':''}>CSS selector</option>
+      <option value="text" ${st.mode==='text'?'selected':''}>Visible text</option>
+      <option value="menuInternal" ${st.mode==='menuInternal'?'selected':''}>Menu / first internal link</option>
+      <option value="button" ${st.mode==='button'?'selected':''}>First button</option>
+    </select>
+    <label>CSS selector</label><input data-f="sel" value="${esc(st.sel||'')}" placeholder="button.submit, #login">
+    <label>Visible text</label><input data-f="text" value="${esc(st.text||'')}" placeholder="Sign in">`;
+  if(st.type==='back')return `<label class="check-row">
+    <input type="checkbox" data-f="waitLoad" ${st.waitLoad!==false?'checked':''}> Wait for page load</label>`;
+  if(st.type==='form')return `<div class="grid2">
+      <div><label>Test name</label><input data-f="name" value="${esc(st.name||'')}"></div>
+      <div><label>Test email</label><input data-f="email" value="${esc(st.email||'')}" inputmode="email"></div>
+    </div><label>Test message</label><textarea data-f="message">${esc(st.message||'')}</textarea>
+    <label class="check-row"><input type="checkbox" data-f="submit" ${st.submit?'checked':''}> Submit form</label>`;
+  if(st.type==='js')return `<label>Code</label><textarea data-f="code">${esc(st.code||'')}</textarea>
+    <button data-auto="1" style="width:100%;margin-top:8px">⚡ Auto add</button>`;
+  if(st.type==='reload')return `<label>Website URL</label>
+    <input data-f="url" value="${esc(st.url||'')}" placeholder="https://example.com" inputmode="url">
+    <div class="grid2">
+      <div><label>Reload every (seconds)</label>
+        <input data-f="sec" type="number" min="1" max="3600" value="${st.sec}" inputmode="numeric"></div>
+      <div><label>Repeat</label><select data-f="mode">
+        <option value="until" ${st.mode==='until'?'selected':''}>Until I press Stop</option>
+        <option value="times" ${st.mode==='times'?'selected':''}>A set number of times</option>
+      </select></div>
+    </div><label>Number of reloads</label>
+    <input data-f="times" type="number" min="1" max="100000" value="${st.times||5}" inputmode="numeric">`;
+  return '';
+}
+function renderSteps(){
+  const p=active();syncSetupUI(p);
+  $('#stepList').innerHTML=p.steps.map((st,i)=>{
+    const state=runStepStates[st.id]||{};
+    return `
+  <div class="card step-card ${st.enabled===false?'disabled':''} ${esc(state.state||'')}" data-id="${st.id}">
+    <div class="stepHead"><b>${i+1}. ${STEP_NAMES[st.type]||st.type}</b>
+      <span class="step-status">${esc(state.text||(st.enabled===false?'Skipped — disabled':''))}</span>
+      <button class="iconBtn" data-mv="-1" ${i===0?'disabled':''}>↑</button>
+      <button class="iconBtn" data-mv="1" ${i===p.steps.length-1?'disabled':''}>↓</button>
+      <button class="iconBtn" data-dup="1">⧉</button>
+      <button class="iconBtn" data-toggle="1">${st.enabled===false?'○':'●'}</button>
+      <button class="iconBtn" data-del="1">✕</button></div>
+    ${stepFieldsHTML(st)}
+  </div>`;}).join('')||'<div class="card small">No steps. Behavior choose karo.</div>';
+  $('#stepList').querySelectorAll('.step-card').forEach((card,i)=>{
+    const st=p.steps[i];if(!st)return;
+    card.querySelectorAll('[data-f]').forEach(inp=>{
+      const update=()=>{
+        st[inp.dataset.f]=inp.type==='checkbox'?inp.checked
+          :inp.type==='number'?parseFloat(inp.value)||0:inp.value;
+        if(st.type==='reload')st.count=st.mode==='times'?(parseInt(st.times,10)||5):0;
+        if(st.type==='open'&&inp.dataset.f==='url'){p.website=inp.value;$('#behaviorUrl').value=inp.value;}
+        markCustom(p);save();$('#behaviorPreset').value='custom';renderRunSteps();
+      };
+      inp.oninput=update;inp.onchange=update;
+    });
+    card.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{
+      const j=i+parseInt(b.dataset.mv,10);
+      if(j<0||j>=p.steps.length)return;
+      [p.steps[i],p.steps[j]]=[p.steps[j],p.steps[i]];
+      markCustom(p);save();render();});
+    const dup=card.querySelector('[data-dup]');
+    if(dup)dup.onclick=()=>{const c=JSON.parse(JSON.stringify(st));c.id=uid();
+      p.steps.splice(i+1,0,c);markCustom(p);save();render();};
+    const tog=card.querySelector('[data-toggle]');
+    if(tog)tog.onclick=()=>{st.enabled=st.enabled===false;markCustom(p);save();render();};
+    const del=card.querySelector('[data-del]');
+    if(del)del.onclick=()=>{p.steps.splice(i,1);markCustom(p);save();render();};
+    const auto=card.querySelector('[data-auto]');
+    if(auto)auto.onclick=()=>{
+      if(st.code&&st.code.trim()&&st.code.trim()!==RELOAD_SCRIPT.trim()
+        &&st.code.trim()!=='document.title;'
+        &&!confirm('Replace code with auto reload script?'))return;
+      st.code=RELOAD_SCRIPT;markCustom(p);save();render();};
+  });
+  renderRunSteps();
+}
+function renderRunSteps(){
+  const el=$('#runSteps');if(!el)return;
+  const p=S.profiles.find(x=>x.id===runningProfileId)||active();
+  el.innerHTML=p.steps.map((st,i)=>{
+    const state=runStepStates[st.id]||{};
+    return `<div class="run-step ${esc(state.state||'')}">
+      <b>${i+1}. ${esc(STEP_NAMES[st.type]||st.type)}</b>
+      <span>${esc(state.text||(st.enabled===false?'Skipped — disabled':'Ready'))}</span></div>`;
+  }).join('');
+}
+function setStepState(st,state,text){
+  runStepStates[st.id]={state:state||'',text:text||''};
+  renderRunSteps();
+  const card=document.querySelector('.step-card[data-id="'+st.id+'"]');
+  if(card){card.classList.remove('running','done','failed','skipped');
+    if(state)card.classList.add(state);
+    const el=card.querySelector('.step-status');if(el)el.textContent=text||'';}
+}
+$('#behaviorPreset').onchange=e=>{
+  const p=active(),name=e.target.value;
+  if(name==='custom'){p.behavior='custom';save();render();return;}
+  p.behavior=name;
+  p.website=$('#behaviorUrl').value.trim()||p.website||'https://example.com';
+  p.steps=makeBehaviorSteps(name,p.website);
+  runStepStates={};save();render();
+  log('🎯 Behavior ready: '+behaviorLabel(name)+' · '+p.steps.length+' steps · '+p.website);
+};
+$('#behaviorUrl').oninput=e=>{
+  const p=active();p.website=e.target.value;
+  const open=p.steps.find(s=>s.type==='open');
+  if(open)open.url=e.target.value;
+  save();
+};
+$('#behaviorUrl').onchange=e=>{
+  const p=active();
+  p.website=e.target.value.trim()||'https://example.com';
+  const open=p.steps.find(s=>s.type==='open');
+  if(open)open.url=p.website;
+  save();render();
+};
+$('#devicePreset').onchange=async e=>{
+  const p=active();p.device=e.target.value;save();
+  await applyProfileEnvironment(p);render();
+  log('📱 Device: '+deviceOf(p).label+' · '+deviceOf(p).width+'×'+deviceOf(p).height);
+};
+$('#languagePreset').onchange=async e=>{
+  const p=active();p.language=e.target.value;save();
+  await applyProfileEnvironment(p);render();
+  log('🌐 Language: '+LANGUAGE_DEFS[p.language]);
+};
+function trafficChanged(){
+  const p=active();
+  p.traffic={source:$('#trafficSource').value,custom:$('#customSource').value,
+    campaign:$('#utmCampaign').value,viaSource:$('#viaSource').checked,
+    viaDelay:Math.min(30,Math.max(0,parseFloat($('#viaDelay').value)||0))};
+  p.source=sourceLabel(p);save();syncSetupUI(p);renderProfiles();
+}
+['trafficSource','utmCampaign','customSource','viaSource','viaDelay'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.oninput=trafficChanged;el.onchange=trafficChanged;
+});
+$('#addStep').onchange=e=>{
+  if(!e.target.value)return;
+  const p=active();p.steps.push(mkStep(e.target.value));
+  e.target.value='';markCustom(p);save();render();
+};
+$('#btnCopyAll').onclick=()=>{
+  const p=active();
+  S.profiles.forEach(x=>{if(x.id!==p.id){
+    x.steps=JSON.parse(JSON.stringify(p.steps));
+    x.steps.forEach(st=>st.id=uid());
+    x.behavior=p.behavior;x.website=p.website;x.device=p.device;
+    x.language=p.language;x.traffic=JSON.parse(JSON.stringify(p.traffic));
+    x.source=p.source;
+  }});
+  save();render();alert('Setup copied to all '+S.profiles.length+' profiles.');
+};
 
 /* ---------- proxy tab: IP save/history + data MB ---------- */
 function ipSaveOn(){return S.ipSave!==false;}
@@ -436,7 +840,7 @@ function renderProxy(){
       if(!r||!r.ok||r.key!==draftKey(d))return;
       p.proxy={type:d.type,host:d.host.trim(),port:String(d.port).trim(),user:d.user,pass:d.pass};
       save();
-      if(p.id===S.activeId)await applyProxy(p);
+      if(p.id===S.activeId)await applyProfileEnvironment(p);
       renderProxy();
       const card2=list.querySelector(`.card[data-id="${p.id}"] [data-role=result]`);
       if(card2){card2.className='proxy-result show ok';
@@ -447,7 +851,7 @@ function renderProxy(){
     if(rm)rm.onclick=async()=>{
       p.proxy={type:'http',host:'',port:'',user:'',pass:''};
       proxyDrafts[p.id]={...p.proxy};proxyLinks[p.id]='';proxyResults[p.id]=null;
-      save();if(p.id===S.activeId)await applyProxy(p);renderProxy();};
+      save();if(p.id===S.activeId)await applyProfileEnvironment(p);renderProxy();};
   });
   renderData();renderIpHistory();
 }
@@ -540,129 +944,397 @@ async function detectOwnIp(){
 $('#btnIp').onclick=detectOwnIp;
 
 
-/* ---------- view ---------- */
+/* ---------- view + device/language environment ---------- */
 function normUrl(u){u=(u||'').trim();if(!u)return'';return/^https?:\/\//i.test(u)?u:'https://'+u;}
-function withSource(p,url){if(!p||p.source==='Direct')return url;
-  try{const u=new URL(url);u.searchParams.set('utm_source',p.source.toLowerCase());
-    u.searchParams.set('utm_medium','social');return u.toString();}catch(e){return url;}}
-let frame=null;
-async function openPage(p,url){
-  url=withSource(p,normUrl(url));if(!url)return;
-  countData(p,p._loadedOnce);p._loadedOnce=true;p.page=url;save();$('#addr').value=url;
-  $('#viewMeta').textContent=p.name+' · '+proxyLine(p);
+let frame=null,currentProfilePage='';
+async function applyProfileEnvironment(p){
   await applyProxy(p);
-  if(Native){positionNative();await Native.load({url});}
-  else{const box=$('#viewBox');box.innerHTML='';
-    frame=document.createElement('iframe');frame.src=url;box.appendChild(frame);}
-}
-function positionNative(){
-  if(!Native||curScr!=='view')return;
-  const r=$('#viewBox').getBoundingClientRect(),d=window.devicePixelRatio||1;
- Native.show({x:Math.round(r.left*d),y:Math.round(r.top*d),w:Math.round(r.width*d),h:Math.round(r.height*d)});
-}
-window.addEventListener('resize',positionNative);
-$('#btnGo').onclick=()=>openPage(active(),$('#addr').value);
-$('#btnReload').onclick=async()=>{await reloadAndScroll(active());};
-
-/* ---------- percentage scroll ---------- */
-function scrollPercentOf(st){const v=parseFloat(st&&st.percent);return isNaN(v)?50:Math.max(0,Math.min(100,v));}
-function pageScrollCode(percent,smooth){return `(()=>{const d=document,se=d.scrollingElement||d.documentElement;const h=Math.max(se.scrollHeight,d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);const max=Math.max(0,h-window.innerHeight);const y=Math.round(max*${percent}/100);window.scrollTo({top:y,behavior:'${smooth?'smooth':'auto'}'});if(se!==d.documentElement)se.scrollTop=y;return y+'/'+max;})()`;}
-async function scrollToPercent(percent){
-  /* Page load / lazy content se height badal sakti hai, is liye smooth
-     scroll ke baad height dobara naap kar final correction karte hain,
-     taake 100% asal bottom par hi rukay. */
-  let last='';
-  for(let i=0;i<4;i++){
-    try{last=await evalInPage(pageScrollCode(percent,i===0));}catch(e){if(i===3)throw e;}
-    await sleep(i===0?700:350);
-    try{const now=await evalInPage(pageScrollCode(percent,false));
-      if(now===last){last=now;break;}last=now;}catch(e){}
-    if(stopFlag)break;
+  const d=deviceOf(p);
+  if(Native&&Native.setDevice){
+    try{await Native.setDevice({userAgent:d.userAgent,language:p.language||'en-US',
+      width:d.width,height:d.height});}
+    catch(e){log('Device error: '+(e.message||e));}
   }
-  return last;
+  sizeViewBox(p);
+  if(curScr==='view')positionNative();
+}
+function viewScale(p){
+  const box=$('#viewBox');if(!box)return 1;
+  const avail=Math.max(280,Math.min(box.parentElement?box.parentElement.clientWidth:390,760));
+  return Math.min(1,avail/deviceOf(p).width);
+}
+function sizeViewBox(p){
+  const box=$('#viewBox');if(!box)return;
+  const d=deviceOf(p),scale=viewScale(p);
+  box.style.width=Math.round(d.width*scale)+'px';
+  box.style.maxWidth='100%';
+  box.style.height=Math.max(300,Math.min(560,Math.round(d.height*scale)))+'px';
+  if(frame){
+    frame.style.width=d.width+'px';frame.style.height=d.height+'px';
+    frame.style.transform='scale('+scale+')';
+  }
 }
 let pageLoadWaiters=[];
 function waitPageLoad(timeoutMs){
   return new Promise(res=>{
-    let done=false;const finish=v=>{if(done)return;done=true;res(v);};
+    let done=false;
+    const finish=v=>{if(done)return;done=true;
+      pageLoadWaiters=pageLoadWaiters.filter(f=>f!==finish);res(v);};
     pageLoadWaiters.push(finish);
     if(frame)frame.addEventListener('load',()=>finish(true),{once:true});
-    setTimeout(()=>finish(false),timeoutMs||10000);
+    const started=Date.now();
+    const tick=()=>{
+      if(done)return;
+      if(stopFlag)return finish(false);
+      if(Date.now()-started>=(timeoutMs||12000))return finish(false);
+      setTimeout(tick,200);
+    };
+    tick();
   });
+}
+async function loadRawPage(p,url,wait=true){
+  $('#addr').value=url;
+  $('#viewMeta').textContent=p.name+' · '+deviceOf(p).label+' · '
+    +(LANGUAGE_DEFS[p.language]||p.language)+' · '+sourceLabel(p)+' · '+proxyLine(p);
+  sizeViewBox(p);
+  let loaded=null;
+  if(Native){
+    loaded=wait?waitPageLoad(12000):null;
+    positionNative();await Native.load({url});
+  }else{
+    const box=$('#viewBox');
+    if(!frame||frame.parentElement!==box){
+      box.innerHTML='';frame=document.createElement('iframe');
+      frame.setAttribute('title','FlowPilot page');box.appendChild(frame);
+    }
+    sizeViewBox(p);
+    loaded=wait?waitPageLoad(12000):null;
+    frame.src=url;
+  }
+  if(!wait)return true;
+  const ok=await loaded;
+  await sleep(350);
+  return ok&&!stopFlag;
+}
+async function openPage(p,rawUrl,options={}){
+  const targetBase=normUrl(rawUrl);if(!targetBase)return false;
+  const target=applyTrafficSource(p,targetBase);
+  const sel=selectedSource(p);
+  await applyProfileEnvironment(p);
+  if(options.via!==false&&sel&&sel.viaEnabled&&sel.viaURL&&!stopFlag){
+    log('🚦 Source first: '+sel.viaURL+' · stay '+sel.viaDelay+'s');
+    countData(p,true);
+    await loadRawPage(p,sel.viaURL,true);
+    if(stopFlag)return false;
+    await waitSec(sel.viaDelay);
+    if(stopFlag)return false;
+  }
+  countData(p,!!p._loadedOnce);p._loadedOnce=true;
+  p.page=target;currentProfilePage=target;save();
+  log('🌐 Opening '+target+(sel?' · UTM '+sel.source+'/'+sel.medium+'/'+sel.campaign:' · Direct'));
+  return loadRawPage(p,target,options.waitLoad!==false);
+}
+async function openWithRetry(p,url,step){
+  let ok=await openPage(p,url,{waitLoad:step?step.waitLoad!==false:true});
+  for(let retry=1;step&&step.waitLoad!==false&&!ok&&!stopFlag&&retry<=2;retry++){
+    log('↻ Page load failed — retry '+retry+' of 2');
+    if(step)setStepState(step,'running','↻ Retry '+retry+' of 2');
+    ok=await openPage(p,url,{waitLoad:true,via:false});
+  }
+  return ok;
+}
+function positionNative(){
+  if(!Native||curScr!=='view')return;
+  const p=active();sizeViewBox(p);
+  const box=$('#viewBox'),r=box.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  const d=deviceOf(p),scale=viewScale(p);
+  Native.show({x:Math.round(r.left*dpr),y:Math.round(r.top*dpr),
+    w:Math.round(d.width*dpr),h:Math.round(d.height*dpr),
+    scale:Math.max(1,Math.round(scale*100))});
+}
+window.addEventListener('resize',()=>{sizeViewBox(active());positionNative();});
+$('#btnGo').onclick=async()=>{
+  const p=active(),url=normUrl($('#addr').value);if(!url)return;
+  await applyProfileEnvironment(p);
+  countData(p,!!p._loadedOnce);p._loadedOnce=true;p.page=url;currentProfilePage=url;save();
+  await loadRawPage(p,url,true);
+};
+$('#btnReload').onclick=async()=>{await reloadAndScroll(active());};
+$('#btnOpenView').onclick=()=>showScr('view');
+
+/* ---------- percentage scroll ---------- */
+function scrollPercentOf(st){const v=parseFloat(st&&st.percent);return isNaN(v)?50:Math.max(0,Math.min(100,v));}
+function pageScrollCode(percent,smooth){return `(()=>{const d=document,se=d.scrollingElement||d.documentElement;const h=Math.max(se.scrollHeight,d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);const max=Math.max(0,h-window.innerHeight);const y=Math.round(max*${percent}/100);window.scrollTo({top:y,behavior:'${smooth?'smooth':'auto'}'});if(se!==d.documentElement)se.scrollTop=y;return y+'/'+max;})()`;}
+async function scrollToPercent(percent,smooth=true){
+  let last='';
+  for(let i=0;i<4;i++){
+    if(stopFlag)break;
+    try{last=await evalInPage(pageScrollCode(percent,smooth&&i===0));}
+    catch(e){if(i===3)throw e;}
+    await waitSec(i===0?0.7:0.35);
+    if(stopFlag)break;
+    try{const now=await evalInPage(pageScrollCode(percent,false));
+      if(now===last){last=now;break;}last=now;}catch(e){}
+  }
+  return last;
 }
 async function reloadAndScroll(p){
   countData(p,true);
-  const loaded=waitPageLoad(10000);
-  if(Native)await Native.reload();else if(frame)frame.src=frame.src;
-  await loaded;await sleep(500);
-  const scrolls=p.steps.filter(s=>s.type==='scroll');
-  if(scrolls.length&&!stopFlag){
+  const loaded=waitPageLoad(12000);
+  if(Native)await Native.reload();
+  else if(frame)frame.src=p.page||frame.src;
+  const ok=await loaded;
+  await sleep(500);
+  if(stopFlag)return ok;
+  const scrolls=p.steps.filter(s=>s.type==='scroll'&&s.enabled!==false);
+  if(scrolls.length){
     const percent=scrollPercentOf(scrolls[scrolls.length-1]);
-    try{await scrollToPercent(percent);log(' Scrolled to '+percent+'% after reload');}
-    catch(e){log(' Scroll after reload failed: '+(e.message||e));}
+    try{await scrollToPercent(percent,scrolls[scrolls.length-1].smooth!==false);
+      log('📜 Scrolled to '+percent+'% after reload');}
+    catch(e){log('Scroll after reload failed: '+(e.message||e));}
   }
+  return ok;
 }
 
 /* ---------- run ---------- */
 let running=false,stopFlag=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function waitSec(sec){let left=sec*1000;while(left>0&&!stopFlag){await sleep(Math.min(250,left));left-=250;}}
+async function waitSec(sec){
+  let left=Math.max(0,parseFloat(sec)||0)*1000;
+  while(left>0&&!stopFlag){const chunk=Math.min(200,left);await sleep(chunk);left-=chunk;}
+}
+function parseEvalResult(value){
+  if(value&&typeof value==='object')return value;
+  if(typeof value==='string'){
+    const t=value.trim();
+    if((t.startsWith('{')&&t.endsWith('}'))||(t.startsWith('"')&&t.endsWith('"'))){
+      try{const parsed=JSON.parse(t);
+        return typeof parsed==='string'?parseEvalResult(parsed):parsed;}catch(e){}
+    }
+  }
+  return value;
+}
 async function evalInPage(code){
-  if(Native){const r=await Native.eval({code});return r&&r.result;}
-  if(frame&&frame.contentWindow){try{return frame.contentWindow.eval(code);}catch(e){throw new Error('Cross-site page — app mein chalega');}}
+  if(Native){const r=await Native.eval({code});return parseEvalResult(r&&r.result);}
+  if(frame&&frame.contentWindow){
+    try{return parseEvalResult(frame.contentWindow.eval(code));}
+    catch(e){throw new Error('Page access failed');}
+  }
   throw new Error('No page open');
 }
+function clickCode(st){
+  return `(()=>{try{
+    const visible=el=>{if(!el||el.disabled||el.hidden)return false;
+      const s=getComputedStyle(el);return s.visibility!=='hidden'&&s.display!=='none';};
+    let el=null;const mode=${JSON.stringify(st.mode||'selector')};
+    if(mode==='menuInternal'){
+      el=[...document.querySelectorAll("nav a[href],header a[href],header button,[class*='menu'] a[href],[class*='menu'] button")].find(visible)
+        ||[...document.querySelectorAll('a[href]')].find(a=>{
+          if(!visible(a))return false;
+          try{const u=new URL(a.getAttribute('href'),location.href);
+            return u.origin===location.origin&&u.href!==location.href&&!u.hash;}
+          catch(e){return false;}});
+      if(!el)return JSON.stringify({ok:false,skipped:true,reason:'No menu or internal link found'});
+    }else if(mode==='button'){
+      el=[...document.querySelectorAll("button,[role='button'],input[type='button'],input[type='submit']")].find(visible);
+      if(!el)return JSON.stringify({ok:false,skipped:true,reason:'No button found'});
+    }else if(mode==='text'){
+      const want=${JSON.stringify(String(st.text||'').trim().toLowerCase())};
+      if(!want)return JSON.stringify({ok:false,skipped:true,reason:'Click text is empty'});
+      el=[...document.querySelectorAll("a,button,input,[role='button']")]
+        .find(n=>visible(n)&&(n.innerText||n.value||'').trim().toLowerCase().includes(want));
+      if(!el)return JSON.stringify({ok:false,skipped:true,reason:'No clickable element with that text'});
+    }else{
+      const sel=${JSON.stringify(String(st.sel||'').trim())};
+      if(!sel)return JSON.stringify({ok:false,skipped:true,reason:'Click selector is empty'});
+      el=document.querySelector(sel);
+      if(!el)return JSON.stringify({ok:false,skipped:true,reason:'No element matches selector'});
+    }
+    el.scrollIntoView({behavior:'smooth',block:'center'});
+    const label=(el.innerText||el.value||el.tagName||'').trim().slice(0,60);
+    setTimeout(()=>el.click(),250);
+    return JSON.stringify({ok:true,label});
+  }catch(e){return JSON.stringify({ok:false,skipped:true,reason:'Click nahi chal saka, skip kar diya'});}})()`;
+}
+function formCode(st){
+  return `(()=>{try{
+    const form=document.querySelector('form');
+    if(!form)return JSON.stringify({ok:false,skipped:true,reason:'No form found on this page'});
+    form.scrollIntoView({behavior:'smooth',block:'center'});
+    const fields=[...form.querySelectorAll('input,textarea,select')];
+    const find=tests=>fields.find(el=>{
+      const key=[el.type,el.name,el.id,el.autocomplete,el.placeholder,
+        el.getAttribute('aria-label')].join(' ').toLowerCase();
+      return tests.some(t=>key.includes(t));});
+    const set=(el,value)=>{if(!el||value===undefined)return false;
+      el.focus();el.value=value;
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+      el.dispatchEvent(new Event('change',{bubbles:true}));return true;};
+    let filled=0;
+    if(set(find(['email']),${JSON.stringify(st.email||'')}))filled++;
+    if(set(find(['name','full-name','given-name']),${JSON.stringify(st.name||'')}))filled++;
+    if(set(find(['message','comment','textarea'])||form.querySelector('textarea'),
+      ${JSON.stringify(st.message||'')}))filled++;
+    if(${st.submit?'true':'false'}){
+      setTimeout(()=>{if(form.requestSubmit)form.requestSubmit();else form.submit();},250);
+    }
+    return JSON.stringify({ok:true,filled,submit:${st.submit?'true':'false'}});
+  }catch(e){return JSON.stringify({ok:false,skipped:true,reason:'Form nahi chal saka, skip kar diya'});}})()`;
+}
+async function execStep(p,st){
+  if(st.type==='open'){
+    const ok=await openWithRetry(p,st.url||p.website,st);
+    if(st.waitLoad!==false&&!ok&&!stopFlag)
+      throw new Error('Page load failed after 2 retries');
+    return{ok:true};
+  }
+  if(st.type==='wait'){await waitSec(st.sec);return{ok:true};}
+  if(st.type==='scroll'){
+    const percent=scrollPercentOf(st);
+    await scrollToPercent(percent,st.smooth!==false);
+    log('📜 Scrolled to '+percent+'% of page');
+    return{ok:true};
+  }
+  if(st.type==='click'){
+    const loaded=waitPageLoad(2500);
+    const result=await evalInPage(clickCode(st));
+    if(result&&result.skipped)return result;
+    await sleep(400);await loaded;
+    log('👆 Clicked '+(result&&result.label?result.label:'element'));
+    return{ok:true};
+  }
+  if(st.type==='back'){
+    let went=false;
+    if(Native&&Native.back){
+      const r=await Native.back();went=!!(r&&r.wentBack);
+    }else if(frame&&frame.contentWindow){
+      try{frame.contentWindow.history.back();went=true;}catch(e){}
+    }
+    if(!went)return{ok:false,skipped:true,reason:'Back history nahi hai'};
+    if(st.waitLoad!==false)await waitPageLoad(8000);
+    log('↩️ Went back');
+    return{ok:true};
+  }
+  if(st.type==='form'){
+    const loaded=st.submit?waitPageLoad(3000):null;
+    const result=await evalInPage(formCode(st));
+    if(result&&result.skipped)return result;
+    log('📝 Form filled: '+((result&&result.filled)||0)+' field(s) · Submit '
+      +(st.submit?'ON':'OFF'));
+    if(loaded)await loaded;
+    return{ok:true};
+  }
+  if(st.type==='js'){
+    const code=String(st.code||'').trim();
+    if(!code)return{ok:false,skipped:true,reason:'JavaScript code is empty'};
+    if(/location\s*\.\s*reload\s*\(/.test(code)){
+      const m=code.match(/DELAY_MS\s*=\s*(\d+)/);
+      const secs=m?Math.max(1,parseInt(m[1],10)/1000):5;
+      let n=0;
+      while(!stopFlag){
+        await waitSec(secs);if(stopFlag)break;
+        n++;log('🔄 Reload script #'+n);
+        await reloadAndScroll(p);
+      }
+      return{ok:true};
+    }
+    const wrapped='(()=>{try{const result=eval('+JSON.stringify(code)+');'
+      +'return JSON.stringify({ok:true,result:result===undefined?"":String(result).slice(0,120)});}'
+      +'catch(e){return JSON.stringify({ok:false,error:String(e&&e.message||e)});}})()';
+    const result=await evalInPage(wrapped);
+    if(result&&result.ok===false)throw new Error(result.error||'JavaScript nahi chal saka');
+    log('💻 JavaScript ran'+(result&&result.result?' → '+result.result:''));
+    return{ok:true};
+  }
+  if(st.type==='reload'){
+    const secs=Math.max(1,parseFloat(st.sec)||5);
+    const max=st.mode==='times'?Math.max(1,parseInt(st.times,10)||1):Infinity;
+    if(st.url&&normUrl(st.url)!==p.page){
+      const ok=await openPage(p,st.url,{waitLoad:true});
+      if(!ok&&!stopFlag)throw new Error('Reload page load failed');
+    }
+    let n=0;
+    while(!stopFlag&&n<max){
+      await waitSec(secs);if(stopFlag)break;
+      n++;log('🔄 Reload #'+n+(max===Infinity?'':' of '+max));
+      await reloadAndScroll(p);
+    }
+    return{ok:true};
+  }
+  return{ok:false,skipped:true,reason:'Unknown step'};
+}
 async function runProfile(p){
-  p.status='Running';S.activeId=p.id;save();render();
-  log('▶ '+p.name+' · '+proxyLine(p));
-  await applyProxy(p);
+  p.status='Running';S.activeId=p.id;runningProfileId=p.id;runStepStates={};
+  save();render();
+  log('▶ '+p.name+' · '+behaviorLabel(p.behavior)+' · '+deviceOf(p).label
+    +' · '+(LANGUAGE_DEFS[p.language]||p.language)+' · '+sourceLabel(p)
+    +' · '+proxyLine(p));
+  await applyProfileEnvironment(p);
+  let failed=false;
   for(let i=0;i<p.steps.length;i++){
     if(stopFlag)break;
-    const st=p.steps[i];log(' '+(i+1)+'. '+STEP_NAMES[st.type]);
+    const st=p.steps[i];
+    if(st.enabled===false){
+      setStepState(st,'skipped','Skipped — disabled');
+      log('⏭ Step '+(i+1)+' skipped — disabled');
+      continue;
+    }
+    setStepState(st,'running','▶ Running…');
+    log('▶ Step '+(i+1)+'/'+p.steps.length+' · '+(STEP_NAMES[st.type]||st.type));
+    const started=Date.now();
     try{
-      if(st.type==='open')await openPage(p,st.url);
-      else if(st.type==='wait')await waitSec(st.sec||0);
-      else if(st.type==='scroll'){const percent=scrollPercentOf(st);
-        await scrollToPercent(percent);log(' Scrolled to '+percent+'% of page');}
-      else if(st.type==='click')await evalInPage(`(()=>{const s=${JSON.stringify(st.sel)};
-        let el=document.querySelector(s);if(!el)el=[...document.querySelectorAll('a,button')].find(e=>e.textContent.trim().toLowerCase().includes(s.toLowerCase()));
-        if(!el)throw new Error('Element not found');el.click();return 'clicked';})()`);
-      else if(st.type==='js'){
-        if(/location\.reload/.test(st.code)&&Native){const m=st.code.match(/DELAY_MS\s*=\s*(\d+)/);
-          await waitSec(m?+m[1]/1000:5);if(!stopFlag)await reloadAndScroll(p);}
-        else await evalInPage(st.code);}
-      else if(st.type==='reload'){let n=0;
-        while(!stopFlag&&(st.count===0||n<st.count)){await waitSec(st.sec||5);
-          if(stopFlag)break;n++;log(' Reload #'+n);
-          await reloadAndScroll(p);}}
-    }catch(e){log(' ✕ '+(e.message||e));p.status='Failed';save();render();return false;}
+      const result=await execStep(p,st);
+      if(stopFlag){setStepState(st,'','■ Stopped');break;}
+      if(result&&result.skipped){
+        setStepState(st,'skipped','Skipped — '+result.reason);
+        log('⏭ Step '+(i+1)+' skipped — '+result.reason);
+        continue;
+      }
+      const secs=((Date.now()-started)/1000).toFixed(1);
+      setStepState(st,'done','✓ Done · '+secs+'s');
+      log('✓ Step '+(i+1)+' done · '+secs+'s');
+    }catch(e){
+      failed=true;
+      setStepState(st,'failed','✕ Failed — '+(e.message||e));
+      log('✕ Step '+(i+1)+' failed — '+(e.message||e));
+      break;
+    }
   }
-  p.status=stopFlag?'Stopped':'Done';save();render();
-  log((stopFlag?'■ ':'✓ ')+p.name+' '+p.status.toLowerCase());return !stopFlag;
+  p.status=stopFlag?'Stopped':failed?'Failed':'Done';
+  save();render();
+  log((stopFlag?'■ ':failed?'✕ ':'✓ ')+p.name+' '+p.status.toLowerCase());
+  return!failed&&!stopFlag;
 }
 async function runList(list){
-  if(running)return;running=true;stopFlag=false;
+  if(running)return;
+  running=true;stopFlag=false;
   $('#btnStop').disabled=false;$('#btnRun').disabled=true;$('#btnRunAll').disabled=true;
-  showScr('view');
-  for(const p of list){if(stopFlag)break;await runProfile(p);}
-  running=false;$('#btnStop').disabled=true;$('#btnRun').disabled=false;$('#btnRunAll').disabled=false;
+  showScr('run');
+  for(const p of list){
+    if(stopFlag)break;
+    await runProfile(p);
+  }
+  running=false;runningProfileId=null;
+  $('#btnStop').disabled=true;$('#btnRun').disabled=false;$('#btnRunAll').disabled=false;
   render();
 }
 $('#btnRun').onclick=()=>runList([active()]);
 $('#btnRunAll').onclick=()=>runList([...S.profiles]);
-$('#btnStop').onclick=()=>{stopFlag=true;log('Stopping…');};
+$('#btnStop').onclick=()=>{stopFlag=true;log('■ Stopping…');};
 
 /* ---------- render ---------- */
 function render(){
   renderProfiles();renderSteps();renderProxy();
   const p=active();
-  $('#runSummary').textContent=`${p.name} · ${p.steps.length} setups · ${p.source} · ${proxyLine(p)} · ${S.profiles.length} profiles total`;
+  $('#runSummary').textContent=`${p.name} · ${behaviorLabel(p.behavior)} · ${p.steps.length} steps · ${deviceOf(p).label} ${deviceOf(p).width}×${deviceOf(p).height} · ${LANGUAGE_DEFS[p.language]||p.language} · ${sourceLabel(p)} · ${proxyLine(p)} · ${S.profiles.length} profiles total`;
+  renderRunSteps();sizeViewBox(p);
   if(curScr==='view'){positionNative();}
 }
 if(Native&&Native.addListener)Native.addListener('pageFinished',d=>{
   if(d&&d.url)$('#addr').value=d.url;
   const w=pageLoadWaiters;pageLoadWaiters=[];w.forEach(f=>f(true));});
 showScr('profiles');
+applyProfileEnvironment(active());
 detectOwnIp();
 </script>
 </body>
