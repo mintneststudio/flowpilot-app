@@ -24,9 +24,21 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.UnsupportedEncodingException;
+import java.net.Authenticator;
+import java.net.HttpURLConnection;
+import java.net.InetSocketAddress;
+import java.net.PasswordAuthentication;
+import java.net.Proxy;
+import java.net.URL;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executor;
+
+import org.json.JSONObject;
 
 @CapacitorPlugin(name = "FlowBrowser")
 public class FlowBrowserPlugin extends Plugin {
@@ -210,5 +222,147 @@ public class FlowBrowserPlugin extends Plugin {
             ret.put("wentBack", can);
             call.resolve(ret);
         });
+    }
+
+    /* IP detect native side se: host khaali = apni IP, host diya = us proxy ki IP.
+       WebView fetch/CORS ka masla nahi aata. Ek API fail to doosri. */
+    @PluginMethod
+    public void detectIp(PluginCall call) {
+        final String type = call.getString("type", "http");
+        final String host = call.getString("host", "");
+        final Integer port = call.getInt("port", 0);
+        final String user = call.getString("username", "");
+        final String pass = call.getString("password", "");
+        final boolean useProxy = host != null && !host.trim().isEmpty()
+                && port != null && port > 0;
+        new Thread(() -> {
+            Proxy proxy = null;
+            if (useProxy) {
+                Proxy.Type pt = "socks5".equals(type) ? Proxy.Type.SOCKS : Proxy.Type.HTTP;
+                proxy = new Proxy(pt, new InetSocketAddress(host.trim(), port));
+            }
+            if (user != null && !user.isEmpty()) {
+                final String u = user;
+                final String pw = pass == null ? "" : pass;
+                Authenticator.setDefault(new Authenticator() {
+                    @Override
+                    protected PasswordAuthentication getPasswordAuthentication() {
+                        return new PasswordAuthentication(u, pw.toCharArray());
+                    }
+                });
+            }
+            String[][] apis = {
+                {"https://ipapi.co/json/", "ip", "country_name", "city", "country_code"},
+                {"https://ipwho.is/", "ip", "country", "city", "country_code"},
+                {"https://freeipapi.com/api/json", "ipAddress", "countryName", "cityName", "countryCode"}
+            };
+            String lastErr = "Net issue";
+            JSObject ipOnly = null;
+            try {
+                for (String[] api : apis) {
+                    try {
+                        JSONObject j = fetchJson(api[0], proxy);
+                        if (j.has("success") && !j.optBoolean("success", true)) {
+                            lastErr = j.optString("message", "IP API fail");
+                            continue;
+                        }
+                        String ip = j.optString(api[1], "");
+                        if (ip.isEmpty()) { lastErr = "IP nahi mili"; continue; }
+                        JSObject ret = new JSObject();
+                        ret.put("ok", true);
+                        ret.put("ip", ip);
+                        ret.put("country", j.optString(api[2], ""));
+                        ret.put("city", j.optString(api[3], ""));
+                        ret.put("code", j.optString(api[4], ""));
+                        if (!ret.getString("country").isEmpty()) {
+                            call.resolve(ret);
+                            return;
+                        }
+                        if (ipOnly == null) ipOnly = ret;
+                    } catch (Exception e) {
+                        lastErr = cleanErr(e);
+                    }
+                }
+                if (ipOnly == null) {
+                    try {
+                        JSONObject j = fetchJson("https://api.ipify.org?format=json", proxy);
+                        String ip = j.optString("ip", "");
+                        if (!ip.isEmpty()) {
+                            ipOnly = new JSObject();
+                            ipOnly.put("ok", true);
+                            ipOnly.put("ip", ip);
+                            ipOnly.put("country", "");
+                            ipOnly.put("city", "");
+                            ipOnly.put("code", "");
+                        }
+                    } catch (Exception e) {
+                        lastErr = cleanErr(e);
+                    }
+                }
+                if (ipOnly != null && ipOnly.getString("country").isEmpty()) {
+                    String ip = ipOnly.getString("ip");
+                    String[][] geo = {
+                        {"https://ipapi.co/" + ip + "/json/", "country_name", "city", "country_code"},
+                        {"https://ipwho.is/" + ip, "country", "city", "country_code"}
+                    };
+                    for (String[] g : geo) {
+                        try {
+                            JSONObject j = fetchJson(g[0], proxy);
+                            String country = j.optString(g[1], "");
+                            if (!country.isEmpty()) {
+                                ipOnly.put("country", country);
+                                ipOnly.put("city", j.optString(g[2], ""));
+                                ipOnly.put("code", j.optString(g[3], ""));
+                                break;
+                            }
+                        } catch (Exception e) {
+                            lastErr = cleanErr(e);
+                        }
+                    }
+                }
+                if (ipOnly != null) {
+                    call.resolve(ipOnly);
+                } else {
+                    call.reject((useProxy ? "Proxy se IP nahi mili — " : "IP nahi mili — ") + lastErr);
+                }
+            } finally {
+                Authenticator.setDefault(null);
+            }
+        }).start();
+    }
+
+    private static String cleanErr(Exception e) {
+        String m = e.getMessage();
+        if (m == null || m.isEmpty()) m = e.getClass().getSimpleName();
+        if (m.contains("407")) return "Proxy username/password galat hai (407)";
+        if (m.contains("timed out") || m.contains("timeout")) return "Time out — proxy ya net slow hai";
+        if (m.contains("Unable to resolve host")) return "Address galat hai ya net band hai";
+        if (m.contains("Connection refused")) return "Proxy ne connection mana kar diya — address/port check karo";
+        return m;
+    }
+
+    private static JSONObject fetchJson(String url, Proxy proxy) throws Exception {
+        HttpURLConnection conn = proxy == null
+                ? (HttpURLConnection) new URL(url).openConnection()
+                : (HttpURLConnection) new URL(url).openConnection(proxy);
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(10000);
+        conn.setRequestProperty("User-Agent", "FlowPilot/1.1 Android");
+        conn.setRequestProperty("Accept", "application/json");
+        int code = conn.getResponseCode();
+        InputStream in = code >= 200 && code < 400 ? conn.getInputStream() : conn.getErrorStream();
+        StringBuilder sb = new StringBuilder();
+        if (in != null) {
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+        }
+        conn.disconnect();
+        if (code < 200 || code >= 400) {
+            throw new Exception("HTTP " + code + " " + new URL(url).getHost());
+        }
+        return new JSONObject(sb.toString());
     }
 }
