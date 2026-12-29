@@ -36,6 +36,8 @@ import java.net.Proxy;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.Executor;
 
 import org.json.JSONObject;
@@ -46,6 +48,10 @@ public class FlowBrowserPlugin extends Plugin {
     private WebView webView;
     private String proxyUser = "";
     private String proxyPass = "";
+    private String deviceUserAgent = "";
+    private String deviceLanguage = "en-US";
+    private int deviceWidth = 390;
+    private int deviceHeight = 844;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Executor mainExecutor = main::post;
 
@@ -61,6 +67,10 @@ public class FlowBrowserPlugin extends Plugin {
         s.setSupportZoom(true);
         s.setBuiltInZoomControls(true);
         s.setDisplayZoomControls(false);
+        s.setTextZoom(100);
+        if (deviceUserAgent != null && !deviceUserAgent.isEmpty()) {
+            s.setUserAgentString(deviceUserAgent);
+        }
         webView.setBackgroundColor(Color.WHITE);
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
@@ -144,12 +154,48 @@ public class FlowBrowserPlugin extends Plugin {
         ProxyController.getInstance().clearProxyOverride(mainExecutor, () -> call.resolve());
     }
 
+    /* Responsive/localization testing ke liye device preset:
+       user-agent + Accept-Language. Canvas/WebGL spoof nahi hota. */
+    @PluginMethod
+    public void setDevice(PluginCall call) {
+        deviceUserAgent = call.getString("userAgent", "");
+        deviceLanguage = call.getString("language", "en-US");
+        Integer w = call.getInt("width", 390);
+        Integer h = call.getInt("height", 844);
+        deviceWidth = w == null ? 390 : Math.max(280, w);
+        deviceHeight = h == null ? 844 : Math.max(320, h);
+        getActivity().runOnUiThread(() -> {
+            WebView wv = ensureWebView();
+            if (deviceUserAgent != null && !deviceUserAgent.isEmpty()) {
+                wv.getSettings().setUserAgentString(deviceUserAgent);
+            }
+            JSObject ret = new JSObject();
+            ret.put("ok", true);
+            ret.put("width", deviceWidth);
+            ret.put("height", deviceHeight);
+            ret.put("language", deviceLanguage);
+            call.resolve(ret);
+        });
+    }
+
+    private Map<String, String> languageHeaders() {
+        Map<String, String> headers = new HashMap<>();
+        String lang = deviceLanguage == null || deviceLanguage.isEmpty()
+                ? "en-US" : deviceLanguage;
+        String base = lang.contains("-") ? lang.substring(0, lang.indexOf('-')) : lang;
+        headers.put("Accept-Language", lang + "," + base + ";q=0.9,en;q=0.8");
+        return headers;
+    }
+
     @PluginMethod
     public void show(PluginCall call) {
         int x = call.getInt("x", 0);
         int y = call.getInt("y", 0);
         int w = call.getInt("w", 0);
         int h = call.getInt("h", 0);
+        Integer scaleValue = call.getInt("scale", 100);
+        final int scale = scaleValue == null ? 100
+                : Math.max(1, Math.min(200, scaleValue));
         getActivity().runOnUiThread(() -> {
             WebView wv = ensureWebView();
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
@@ -157,6 +203,7 @@ public class FlowBrowserPlugin extends Plugin {
             lp.leftMargin = x;
             lp.topMargin = y;
             wv.setLayoutParams(lp);
+            wv.setInitialScale(scale);
             wv.setVisibility(android.view.View.VISIBLE);
             wv.bringToFront();
             call.resolve();
@@ -175,7 +222,7 @@ public class FlowBrowserPlugin extends Plugin {
     public void load(PluginCall call) {
         String url = call.getString("url", "");
         getActivity().runOnUiThread(() -> {
-            ensureWebView().loadUrl(url);
+            ensureWebView().loadUrl(url, languageHeaders());
             call.resolve();
         });
     }
@@ -183,7 +230,15 @@ public class FlowBrowserPlugin extends Plugin {
     @PluginMethod
     public void reload(PluginCall call) {
         getActivity().runOnUiThread(() -> {
-            if (webView != null) webView.reload();
+            if (webView != null) {
+                String current = webView.getUrl();
+                if (current != null && !current.isEmpty()
+                        && !"about:blank".equals(current)) {
+                    webView.loadUrl(current, languageHeaders());
+                } else {
+                    webView.reload();
+                }
+            }
             call.resolve();
         });
     }
