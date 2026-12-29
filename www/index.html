@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FlowPilot</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f1115;--card:#1a1e27;--card2:#222836;--line:#2c3345;--txt:#eef1f6;--mut:#98a2b5;--grn:#22c55e;--red:#ef4444;--blu:#3b82f6;--yel:#eab308}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:76px}
+header{padding:14px 16px 8px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:20px;letter-spacing:.3px}
+#ipLine{font-size:12px;color:var(--mut);text-align:right;max-width:55%}
+main{padding:6px 14px 14px}
+.screen{display:none}.screen.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card.run{border-color:var(--grn);box-shadow:0 0 0 1px var(--grn)}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+label{font-size:12px;color:var(--mut);display:block;margin:10px 0 4px}
+input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:12px;font-size:16px;outline:none}
+textarea{font-family:ui-monospace,monospace;font-size:13px;min-height:90px}
+button{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:12px 10px;font-size:14px;font-weight:600;cursor:pointer}
+button:active{transform:scale(.98)}
+.btn-grn{background:var(--grn);border-color:var(--grn);color:#06280f}
+.btn-red{background:var(--red);border-color:var(--red);color:#fff}
+.btn-blu{background:var(--blu);border-color:var(--blu);color:#fff}
+button:disabled{opacity:.45}
+.pname{font-size:16px;font-weight:700;background:none;border:none;padding:4px 0}
+.meta{font-size:12px;color:var(--mut);margin-top:2px}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--card2);border:1px solid var(--line);flex:0 0 auto}
+.badge.run{color:var(--grn);border-color:var(--grn)}
+.badge.done{color:var(--blu)}.badge.fail{color:var(--red)}.badge.stop{color:var(--yel)}
+details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+summary{font-size:13px;font-weight:600;cursor:pointer;padding:4px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.small{font-size:12px;color:var(--mut)}
+#log{background:#0a0c10;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:ui-monospace,monospace;font-size:12px;height:180px;overflow:auto;white-space:pre-wrap}
+#viewBox{background:#fff;border-radius:12px;overflow:hidden;height:56vh;position:relative}
+#viewBox iframe{width:100%;height:100%;border:0}
+#viewHint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#666;font-size:14px;background:#f3f4f6}
+nav{position:fixed;left:0;right:0;bottom:0;background:#141824;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:50}
+nav button{flex:1;background:none;border:none;border-radius:0;padding:10px 2px 12px;font-size:12px;color:var(--mut)}
+nav button.on{color:var(--grn)}
+nav .ic{display:block;font-size:20px;margin-bottom:2px}
+.stepHead{display:flex;align-items:center;gap:8px}
+.stepHead b{flex:1;font-size:15px}
+.iconBtn{flex:0 0 auto;padding:8px 10px;font-size:13px}
+h2{font-size:15px;margin:4px 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+</style>
+</head>
+<body>
+<header>
+  <h1>FlowPilot</h1>
+</header>
+<main>
+  <!-- PROFILES -->
+  <section class="screen" id="scr-profiles">
+    <div class="card">
+      <div class="row">
+        <input id="createCount" type="number" min="1" max="50" value="5" inputmode="numeric">
+        <button class="btn-grn" id="btnCreate">＋ Create profiles</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnDeleteAll">🗑 Delete all</button>
+      </div>
+    </div>
+    <div id="profileList"></div>
+    <button id="btnViewAll" style="width:100%;display:none"></button>
+  </section>
+
+  <!-- SETUPS -->
+  <section class="screen" id="scr-setups">
+    <div class="card">
+      <div class="meta" id="setupFor"></div>
+      <label>Add setup</label>
+      <select id="addStep">
+        <option value="">＋ Add a setup…</option>
+        <option value="open">Open Website</option>
+        <option value="wait">Wait</option>
+        <option value="scroll">Scroll</option>
+        <option value="click">Click Element</option>
+        <option value="js">Run JavaScript</option>
+        <option value="reload">Auto Reload Page</option>
+      </select>
+      <label>Traffic source</label>
+      <select id="sourceSel">
+        <option>Direct</option><option>Google</option><option>Facebook</option>
+        <option>Instagram</option><option>TikTok</option><option>YouTube</option>
+        <option>Pinterest</option><option>WhatsApp</option>
+      </select>
+      <button id="btnCopyAll" style="width:100%;margin-top:12px">📋 Copy this setup to all profiles</button>
+    </div>
+    <div id="stepList"></div>
+  </section>
+
+  <!-- RUN -->
+  <section class="screen" id="scr-run">
+    <div class="card">
+      <div id="runSummary" class="meta" style="font-size:14px;color:var(--txt)"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn-grn" id="btnRun">▶ Run</button>
+        <button class="btn-blu" id="btnRunAll">▶▶ Run all</button>
+        <button class="btn-red" id="btnStop" disabled>■ Stop</button>
+      </div>
+    </div>
+    <div id="log"></div>
+  </section>
+
+  <!-- PROXY -->
+  <section class="screen" id="scr-proxy">
+    <div class="card">
+      <h2>🌐 Your IP</h2>
+      <div id="ipLine" style="font-size:15px;font-weight:700">IP: —</div>
+      <div class="meta" id="ipWarn" style="margin-top:6px"></div>
+      <button id="btnIp" class="btn-blu" style="width:100%;margin-top:12px">🌐 Detect IP</button>
+      <label class="row" style="margin-top:14px;align-items:center">
+        <span style="flex:3">Save IP &amp; Same IP warning</span>
+        <input type="checkbox" id="ipSaveToggle" checked style="flex:0 0 auto;width:24px;height:24px">
+      </label>
+      <div class="meta" id="ipSaveState"></div>
+      <details id="ipHistoryDetails">
+        <summary>🌐 IP history <span id="ipHistoryCount"></span></summary>
+        <div id="ipHistoryList" class="small" style="margin-top:8px"></div>
+        <button id="btnClearIpHistory" style="width:100%;margin-top:10px">Clear IP history</button>
+      </details>
+    </div>
+    <div class="card">
+      <h2>📶 Data used</h2>
+      <div id="dataTotal" style="font-size:15px;font-weight:700">≈ 0.00 MB (estimated)</div>
+      <div id="dataList" class="small" style="margin-top:8px"></div>
+      <button id="btnResetData" style="width:100%;margin-top:12px">Reset data counter</button>
+      <div class="meta" style="margin-top:8px">Har page load/reload ka data andaze se gina jata hai (≈ estimated).</div>
+    </div>
+    <h2>🛡️ Har profile ka proxy setup</h2>
+    <div id="proxyList"></div>
+    <button id="btnProxyViewAll" style="width:100%;display:none"></button>
+  </section>
+
+  <!-- VIEW -->
+  <section class="screen" id="scr-view">
+    <div class="card" style="padding:10px">
+      <div class="row">
+        <input id="addr" placeholder="https://example.com" inputmode="url" style="flex:3">
+        <button class="btn-grn" id="btnGo" style="flex:1">Go</button>
+        <button id="btnReload" style="flex:1">↻</button>
+      </div>
+      <div class="meta" id="viewMeta" style="margin-top:8px"></div>
+    </div>
+    <div id="viewBox"><div id="viewHint">No page yet</div></div>
+  </section>
+</main>
+
+<nav>
+  <button data-scr="profiles"><span class="ic">👤</span>Profiles</button>
+  <button data-scr="setups"><span class="ic">🧩</span>Setups</button>
+  <button data-scr="run"><span class="ic">▶</span>Run</button>
+  <button data-scr="proxy"><span class="ic">🌐</span>Proxy</button>
+  <button data-scr="view"><span class="ic">👁</span>View</button>
+</nav>
+
+<script>
+const $=s=>document.querySelector(s);
+const Native=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.FlowBrowser)||null;
+const RELOAD_SCRIPT=`(async()=>{const DELAY_MS=5000;await new Promise(r=>setTimeout(r,DELAY_MS));location.reload();})();`;
+let S=load();
+function load(){try{const s=JSON.parse(localStorage.getItem('flowpilot_app_v1'));if(s&&s.profiles&&s.profiles.length)return s;}catch(e){}
+  const p=mkProfile('Profile 1');return{profiles:[p],activeId:p.id,showAll:false,proxyShowAll:false,lastIp:'',ipSave:true,ipHistory:[]};}
+function save(){localStorage.setItem('flowpilot_app_v1',JSON.stringify(S));}
+function uid(){return Math.random().toString(36).slice(2,9);}
+function mkProfile(name){return{id:uid(),name,proxy:{type:'http',host:'',port:'',user:'',pass:''},steps:[],source:'Direct',page:'',status:'Ready',dataEstBytes:0};}
+function active(){return S.profiles.find(p=>p.id===S.activeId)||S.profiles[0];}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function log(m){const el=$('#log');el.textContent+=new Date().toLocaleTimeString()+'  '+m+'\n';el.scrollTop=el.scrollHeight;}
+
+/* ---------- tabs ---------- */
+let curScr='profiles';
+function showScr(name){curScr=name;
+  document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id==='scr-'+name));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.scr===name));
+  if(name==='view'){positionNative();}else if(Native){Native.hide();}
+  render();}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showScr(b.dataset.scr));
+
+/* ---------- profiles ---------- */
+function proxyLine(p){const x=p.proxy;return x.host?`Proxy ${x.type.toUpperCase()} ${x.host}:${x.port}`:'No proxy — own IP';}
+function renderProfiles(){
+  const list=$('#profileList');const show=S.showAll?S.profiles:S.profiles.slice(0,5);
+  list.innerHTML=show.map((p,i)=>`
+  <div class="card ${p.status==='Running'?'run':''}" data-id="${p.id}">
+    <div class="row">
+      <input class="pname" value="${esc(p.name)}" data-f="name">
+      <span class="badge ${p.status==='Running'?'run':p.status==='Done'?'done':p.status==='Failed'?'fail':p.status==='Stopped'?'stop':''}">${p.status==='Running'?'▶ ':''}${esc(p.status)}</span>
+    </div>
+    <div class="meta">${i+1} of ${S.profiles.length} · ${p.steps.length} setups · ${esc(proxyLine(p))}${p.id===S.activeId?' · ● open':''}</div>
+    <div class="row" style="margin-top:10px">
+      <button data-act="open">${p.id===S.activeId?'Open ✓':'Open'}</button>
+      <button data-act="dup">Duplicate</button>
+      <button data-act="del">Delete</button>
+    </div>
+  </div>`).join('');
+  const va=$('#btnViewAll');
+  if(S.profiles.length>5){va.style.display='block';va.textContent=S.showAll?'Hide — show only 5':`View all ${S.profiles.length} profiles`;}
+  else va.style.display='none';
+  list.querySelectorAll('.card').forEach(card=>{
+    const p=S.profiles.find(x=>x.id===card.dataset.id);
+    card.querySelectorAll('[data-f]').forEach(inp=>{
+      inp.oninput=()=>{if(inp.dataset.f==='name'){p.name=inp.value;save();}};
+    });
+    card.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+      const act=b.dataset.act;
+      if(act==='open'){S.activeId=p.id;save();await applyProxy(p);render();showScr('setups');}
+      if(act==='dup'){const c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' copy';c.status='Ready';c.dataEstBytes=0;
+        S.profiles.splice(S.profiles.indexOf(p)+1,0,c);save();render();}
+      if(act==='del'){if(S.profiles.length===1)return alert('One profile must stay.');
+        if(!confirm('Delete '+p.name+'?'))return;
+        S.profiles=S.profiles.filter(x=>x.id!==p.id);
+        if(S.activeId===p.id)S.activeId=S.profiles[0].id;save();render();}    });
+  });
+}
+$('#btnViewAll').onclick=()=>{S.showAll=!S.showAll;save();render();};
+$('#btnCreate').onclick=()=>{
+  const n=Math.max(1,Math.min(50,parseInt($('#createCount').value)||1));
+  const base=active();
+  while(S.profiles.length<n){const p=mkProfile('Profile '+(S.profiles.length+1));
+    p.steps=JSON.parse(JSON.stringify(base.steps));p.source=base.source;S.profiles.push(p);}
+  save();render();log('Profiles: '+S.profiles.length);showScr('setups');};
+$('#btnDeleteAll').onclick=()=>{if(S.profiles.length===1)return;
+  if(!confirm('Delete all other profiles? Only '+active().name+' will stay.'))return;
+  S.profiles=[active()];save();render();};
+
+/* ---------- setups ---------- */
+const STEP_NAMES={open:'Open Website',wait:'Wait',scroll:'Scroll',click:'Click Element',js:'Run JavaScript',reload:'Auto Reload Page'};
+function mkStep(t){return{open:{type:t,url:''},wait:{type:t,sec:3},scroll:{type:t,percent:50},
+  click:{type:t,sel:''},js:{type:t,code:''},reload:{type:t,sec:5,count:0}}[t];}
+function renderSteps(){
+  const p=active();$('#setupFor').textContent='Setup for: '+p.name;$('#sourceSel').value=p.source;
+  $('#stepList').innerHTML=p.steps.map((st,i)=>`
+  <div class="card">
+    <div class="stepHead"><b>${i+1}. ${STEP_NAMES[st.type]}</b>
+      <button class="iconBtn" data-mv="-1">↑</button><button class="iconBtn" data-mv="1">↓</button>
+      <button class="iconBtn" data-del="1">✕</button></div>
+    ${st.type==='open'?`<label>Website</label><input data-f="url" value="${esc(st.url)}" placeholder="https://example.com" inputmode="url">`:''}
+    ${st.type==='wait'?`<label>Seconds</label><input data-f="sec" type="number" value="${st.sec}" inputmode="numeric">`:''}
+    ${st.type==='scroll'?`<label>Scroll to (% of page)</label><input data-f="percent" type="number" min="0" max="100" step="5" value="${st.percent??50}" inputmode="numeric"><div class="small">0% = top · 50% = middle · 100% = bottom, page jitna bhi lamba ho. Har reload ke baad bhi yahi scroll dobara hoga.</div>`:''}
+    ${st.type==='click'?`<label>Element (CSS selector or text)</label><input data-f="sel" value="${esc(st.sel)}" placeholder="button, a, Download">`:''}
+    ${st.type==='js'?`<label>Code</label><textarea data-f="code">${esc(st.code)}</textarea>
+      <button data-auto="1" style="width:100%;margin-top:8px">⚡ Auto add</button>`:''}
+    ${st.type==='reload'?`<div class="grid2"><div><label>Every seconds</label><input data-f="sec" type="number" value="${st.sec}" inputmode="numeric"></div>
+      <div><label>Times (0 = until Stop)</label><input data-f="count" type="number" value="${st.count}" inputmode="numeric"></div></div>`:''}
+  </div>`).join('')||'<div class="card small">No setups yet. Add one above.</div>';
+  $('#stepList').querySelectorAll('.card').forEach((card,i)=>{
+    const st=p.steps[i];if(!st)return;
+    card.querySelectorAll('[data-f]').forEach(inp=>inp.oninput=()=>{st[inp.dataset.f]=inp.type==='number'?parseFloat(inp.value)||0:inp.value;save();});
+    card.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const j=i+ +b.dataset.mv;
+      if(j<0||j>=p.steps.length)return;[p.steps[i],p.steps[j]]=[p.steps[j],p.steps[i]];save();render();});
+    const del=card.querySelector('[data-del]');if(del)del.onclick=()=>{p.steps.splice(i,1);save();render();};
+    const auto=card.querySelector('[data-auto]');if(auto)auto.onclick=()=>{
+      if(st.code.trim()&&st.code!==RELOAD_SCRIPT&&!confirm('Replace code with auto reload script?'))return;
+      st.code=RELOAD_SCRIPT;save();render();};
+  });
+}
+$('#addStep').onchange=e=>{if(!e.target.value)return;active().steps.push(mkStep(e.target.value));
+  e.target.value='';save();render();};
+$('#sourceSel').onchange=e=>{active().source=e.target.value;save();};
+$('#btnCopyAll').onclick=()=>{const p=active();
+  S.profiles.forEach(x=>{if(x.id!==p.id){x.steps=JSON.parse(JSON.stringify(p.steps));x.source=p.source;}});
+  save();alert('Setup copied to all '+S.profiles.length+' profiles.');};
+
+/* ---------- proxy tab: IP save/history + data MB ---------- */
+function ipSaveOn(){return S.ipSave!==false;}
+function fmtMB(bytes){const mb=(bytes||0)/1000000;return '≈ '+(mb>=10?mb.toFixed(1):mb.toFixed(2))+' MB (estimated)';}
+function countData(p,repeat){p.dataEstBytes=(p.dataEstBytes||0)+Math.round(repeat?525000:1500000);save();renderData();}
+function renderData(){
+  const total=S.profiles.reduce((a,p)=>a+(p.dataEstBytes||0),0);
+  const t=$('#dataTotal');if(t)t.textContent=fmtMB(total)+' total';
+  const l=$('#dataList');if(l)l.innerHTML=S.profiles.map(p=>
+    '<div>👤 '+esc(p.name)+' — 📶 '+fmtMB(p.dataEstBytes||0)+'</div>').join('');
+}
+function renderIpHistory(){
+  const h=Array.isArray(S.ipHistory)?S.ipHistory:[];
+  const c=$('#ipHistoryCount');if(c)c.textContent=h.length?'('+h.length+')':'';
+  const l=$('#ipHistoryList');if(l)l.innerHTML=h.length?h.map(x=>
+    '<div>'+esc(x.at)+' · '+esc(x.ip)+(x.country?' · '+esc(x.country):'')+
+    (x.same?' · ⚠ Same IP':' · ✅ New IP')+'</div>').join(''):'No IP saved yet.';
+  const st=$('#ipSaveState');if(st)st.textContent=ipSaveOn()?'● ON — IP save hogi, same IP par warning ayegi':'● OFF — IP sirf dikhegi, save nahi hogi';
+  const tg=$('#ipSaveToggle');if(tg)tg.checked=ipSaveOn();
+}
+function recordIp(ip){
+  const warn=$('#ipWarn');
+  if(!ip){if(warn)warn.textContent='IP check failed — proxy or net issue';return null;}
+  if(!ipSaveOn()){if(warn)warn.textContent='IP saving OFF hai — ye IP save nahi hui.';return{isSame:false};}
+  const isSame=!!S.lastIp&&S.lastIp===ip.ip;
+  S.lastIp=ip.ip;
+  S.ipHistory=Array.isArray(S.ipHistory)?S.ipHistory:[];
+  S.ipHistory.unshift({ip:ip.ip,country:ip.country||'',at:new Date().toLocaleString(),same:isSame});
+  S.ipHistory=S.ipHistory.slice(0,50);save();renderIpHistory();
+  if(warn)warn.textContent=isSame?'⚠ Same IP as last time ('+ip.ip+')':'✅ New IP saved: '+ip.ip;
+  return{isSame};
+}
+function renderProxy(){
+  const list=$('#proxyList');if(!list)return;
+  const show=S.proxyShowAll?S.profiles:S.profiles.slice(0,5);
+  list.innerHTML=show.map(p=>`
+  <div class="card" data-id="${p.id}">
+    <b>${esc(p.name)}</b>${p.id===S.activeId?' <span class="badge">● open</span>':''}
+    <div class="meta">${esc(proxyLine(p))} · 📶 ${fmtMB(p.dataEstBytes||0)}</div>
+    <div class="grid2">
+      <div><label>Type</label><select data-f="type">
+        <option value="http" ${p.proxy.type==='http'?'selected':''}>HTTP</option>
+        <option value="socks5" ${p.proxy.type==='socks5'?'selected':''}>SOCKS5</option></select></div>
+      <div><label>Port</label><input data-f="port" value="${esc(p.proxy.port)}" inputmode="numeric" placeholder="8080"></div>
+    </div>
+    <label>Address</label><input data-f="host" value="${esc(p.proxy.host)}" placeholder="proxy.example.com">
+    <div class="grid2">
+      <div><label>Username</label><input data-f="user" value="${esc(p.proxy.user)}" autocomplete="off"></div>
+      <div><label>Password</label><input data-f="pass" type="password" value="${esc(p.proxy.pass)}" autocomplete="off"></div>
+    </div>
+    <button data-act="test" style="width:100%;margin-top:12px">Test proxy IP</button>
+    <div class="meta" data-role="testOut" style="margin-top:6px"></div>
+  </div>`).join('');
+  const va=$('#btnProxyViewAll');
+  if(S.profiles.length>5){va.style.display='block';va.textContent=S.proxyShowAll?'Hide — show only 5':`View all ${S.profiles.length} profiles`;}
+  else va.style.display='none';
+  list.querySelectorAll('.card').forEach(card=>{
+    const p=S.profiles.find(x=>x.id===card.dataset.id);if(!p)return;
+    card.querySelectorAll('[data-f]').forEach(inp=>inp.oninput=()=>{
+      p.proxy[inp.dataset.f]=inp.value;save();
+      card.querySelector('.meta').textContent=proxyLine(p)+' · 📶 '+fmtMB(p.dataEstBytes||0);});
+    card.querySelector('[data-act=test]').onclick=async()=>{
+      const out=card.querySelector('[data-role=testOut]');out.textContent='Checking…';
+      await applyProxy(p);const ip=await checkIp();const rec=recordIp(ip);
+      out.textContent=ip?`IP: ${ip.ip} · ${ip.country}${rec&&rec.isSame?' · ⚠ Same IP as last time':''}`:'IP check failed — proxy or net issue';};
+  });
+  renderData();renderIpHistory();
+}
+$('#btnProxyViewAll').onclick=()=>{S.proxyShowAll=!S.proxyShowAll;save();renderProxy();};
+$('#btnResetData').onclick=()=>{S.profiles.forEach(p=>p.dataEstBytes=0);save();renderProxy();};
+$('#btnClearIpHistory').onclick=()=>{S.ipHistory=[];S.lastIp='';save();renderIpHistory();
+  const w=$('#ipWarn');if(w)w.textContent='';};
+$('#ipSaveToggle').onchange=e=>{S.ipSave=e.target.checked;save();renderIpHistory();};
+
+/* ---------- proxy + IP ---------- */
+async function applyProxy(p){
+  if(!Native)return;
+  const x=p.proxy;
+  try{
+    if(x.host&&x.port)await Native.setProxy({type:x.type,host:x.host.trim(),port:parseInt(x.port),username:x.user||'',password:x.pass||''});
+    else await Native.clearProxy();
+  }catch(e){log('Proxy error: '+(e.message||e));}
+}
+async function checkIp(){
+  try{const r=await fetch('https://ipapi.co/json/');const j=await r.json();
+    if(j.ip){$('#ipLine').textContent=`${j.country_name||''} · ${j.ip}`;return{ip:j.ip,country:j.country_name||''};}}catch(e){}
+  try{const r=await fetch('https://api.ipify.org?format=json');const j=await r.json();
+    if(j.ip){$('#ipLine').textContent='IP: '+j.ip;return{ip:j.ip,country:''};}}catch(e){}
+  return null;
+}
+$('#btnIp').onclick=async()=>{await applyProxy(active());const ip=await checkIp();recordIp(ip);};
+
+/* ---------- view ---------- */
+function normUrl(u){u=(u||'').trim();if(!u)return'';return/^https?:\/\//i.test(u)?u:'https://'+u;}
+function withSource(p,url){if(!p||p.source==='Direct')return url;
+  try{const u=new URL(url);u.searchParams.set('utm_source',p.source.toLowerCase());
+    u.searchParams.set('utm_medium','social');return u.toString();}catch(e){return url;}}
+let frame=null;
+async function openPage(p,url){
+  url=withSource(p,normUrl(url));if(!url)return;
+  countData(p,p._loadedOnce);p._loadedOnce=true;p.page=url;save();$('#addr').value=url;
+  $('#viewMeta').textContent=p.name+' · '+proxyLine(p);
+  await applyProxy(p);
+  if(Native){positionNative();await Native.load({url});}
+  else{const box=$('#viewBox');box.innerHTML='';
+    frame=document.createElement('iframe');frame.src=url;box.appendChild(frame);}
+}
+function positionNative(){
+  if(!Native||curScr!=='view')return;
+  const r=$('#viewBox').getBoundingClientRect(),d=window.devicePixelRatio||1;
+  Native.show({x:Math.round(r.left*d),y:Math.round(r.top*d),w:Math.round(r.width*d),h:Math.round(r.height*d)});
+}
+window.addEventListener('resize',positionNative);
+$('#btnGo').onclick=()=>openPage(active(),$('#addr').value);
+$('#btnReload').onclick=async()=>{await reloadAndScroll(active());};
+
+/* ---------- percentage scroll ---------- */
+function scrollPercentOf(st){const v=parseFloat(st&&st.percent);return isNaN(v)?50:Math.max(0,Math.min(100,v));}
+function pageScrollCode(percent,smooth){return `(()=>{const d=document,se=d.scrollingElement||d.documentElement;const h=Math.max(se.scrollHeight,d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);const max=Math.max(0,h-window.innerHeight);const y=Math.round(max*${percent}/100);window.scrollTo({top:y,behavior:'${smooth?'smooth':'auto'}'});if(se!==d.documentElement)se.scrollTop=y;return y+'/'+max;})()`;}
+async function scrollToPercent(percent){
+  /* Page load / lazy content se height badal sakti hai, is liye smooth
+     scroll ke baad height dobara naap kar final correction karte hain,
+     taake 100% asal bottom par hi rukay. */
+  let last='';
+  for(let i=0;i<4;i++){
+    try{last=await evalInPage(pageScrollCode(percent,i===0));}catch(e){if(i===3)throw e;}
+    await sleep(i===0?700:350);
+    try{const now=await evalInPage(pageScrollCode(percent,false));
+      if(now===last){last=now;break;}last=now;}catch(e){}
+    if(stopFlag)break;
+  }
+  return last;
+}
+let pageLoadWaiters=[];
+function waitPageLoad(timeoutMs){
+  return new Promise(res=>{
+    let done=false;const finish=v=>{if(done)return;done=true;res(v);};
+    pageLoadWaiters.push(finish);
+    if(frame)frame.addEventListener('load',()=>finish(true),{once:true});
+    setTimeout(()=>finish(false),timeoutMs||10000);
+  });
+}
+async function reloadAndScroll(p){
+  countData(p,true);
+  const loaded=waitPageLoad(10000);
+  if(Native)await Native.reload();else if(frame)frame.src=frame.src;
+  await loaded;await sleep(500);
+  const scrolls=p.steps.filter(s=>s.type==='scroll');
+  if(scrolls.length&&!stopFlag){
+    const percent=scrollPercentOf(scrolls[scrolls.length-1]);
+    try{await scrollToPercent(percent);log('  Scrolled to '+percent+'% after reload');}
+    catch(e){log('  Scroll after reload failed: '+(e.message||e));}
+  }
+}
+
+/* ---------- run ---------- */
+let running=false,stopFlag=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitSec(sec){let left=sec*1000;while(left>0&&!stopFlag){await sleep(Math.min(250,left));left-=250;}}
+async function evalInPage(code){
+  if(Native){const r=await Native.eval({code});return r&&r.result;}
+  if(frame&&frame.contentWindow){try{return frame.contentWindow.eval(code);}catch(e){throw new Error('Cross-site page — app mein chalega');}}
+  throw new Error('No page open');
+}
+async function runProfile(p){
+  p.status='Running';S.activeId=p.id;save();render();
+  log('▶ '+p.name+' · '+proxyLine(p));
+  await applyProxy(p);
+  for(let i=0;i<p.steps.length;i++){
+    if(stopFlag)break;
+    const st=p.steps[i];log('  '+(i+1)+'. '+STEP_NAMES[st.type]);
+    try{
+      if(st.type==='open')await openPage(p,st.url);
+      else if(st.type==='wait')await waitSec(st.sec||0);
+      else if(st.type==='scroll'){const percent=scrollPercentOf(st);
+        await scrollToPercent(percent);log('  Scrolled to '+percent+'% of page');}
+      else if(st.type==='click')await evalInPage(`(()=>{const s=${JSON.stringify(st.sel)};
+        let el=document.querySelector(s);if(!el)el=[...document.querySelectorAll('a,button')].find(e=>e.textContent.trim().toLowerCase().includes(s.toLowerCase()));
+        if(!el)throw new Error('Element not found');el.click();return 'clicked';})()`);
+      else if(st.type==='js'){
+        if(/location\.reload/.test(st.code)&&Native){const m=st.code.match(/DELAY_MS\s*=\s*(\d+)/);
+          await waitSec(m?+m[1]/1000:5);if(!stopFlag)await reloadAndScroll(p);}
+        else await evalInPage(st.code);}
+      else if(st.type==='reload'){let n=0;
+        while(!stopFlag&&(st.count===0||n<st.count)){await waitSec(st.sec||5);
+          if(stopFlag)break;n++;log('  Reload #'+n);
+          await reloadAndScroll(p);}}
+    }catch(e){log('  ✕ '+(e.message||e));p.status='Failed';save();render();return false;}
+  }
+  p.status=stopFlag?'Stopped':'Done';save();render();
+  log((stopFlag?'■ ':'✓ ')+p.name+' '+p.status.toLowerCase());return !stopFlag;
+}
+async function runList(list){
+  if(running)return;running=true;stopFlag=false;
+  $('#btnStop').disabled=false;$('#btnRun').disabled=true;$('#btnRunAll').disabled=true;
+  showScr('view');
+  for(const p of list){if(stopFlag)break;await runProfile(p);}
+  running=false;$('#btnStop').disabled=true;$('#btnRun').disabled=false;$('#btnRunAll').disabled=false;
+  render();
+}
+$('#btnRun').onclick=()=>runList([active()]);
+$('#btnRunAll').onclick=()=>runList([...S.profiles]);
+$('#btnStop').onclick=()=>{stopFlag=true;log('Stopping…');};
+
+/* ---------- render ---------- */
+function render(){
+  renderProfiles();renderSteps();renderProxy();
+  const p=active();
+  $('#runSummary').textContent=`${p.name} · ${p.steps.length} setups · ${p.source} · ${proxyLine(p)} · ${S.profiles.length} profiles total`;
+  if(curScr==='view'){positionNative();}
+}
+if(Native&&Native.addListener)Native.addListener('pageFinished',d=>{
+  if(d&&d.url)$('#addr').value=d.url;
+  const w=pageLoadWaiters;pageLoadWaiters=[];w.forEach(f=>f(true));});
+showScr('profiles');
+checkIp().then(ip=>recordIp(ip));
+</script>
+</body>
+</html>
