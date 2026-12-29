@@ -12,7 +12,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: FlowPilot-apk
-          run-id: 52583028022
+          run-id: 52586399165
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifact
       - name: Prepare APK
@@ -23,6 +23,7 @@ jobs:
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2
-          name: FlowPilot v1.2
+          tag_name: v1.3
+          name: FlowPilot v1.3
+          body: Release v1.3 from build run 52586399165
           files: FlowPilot.apk
