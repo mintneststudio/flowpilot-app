@@ -1,0 +1,28 @@
+name: Release APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download FlowPilot-apk artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: FlowPilot-apk
+          run-id: 52532961234
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifact
+      - name: Prepare APK
+        run: |
+          ls -R artifact
+          cp "$(find artifact -name '*.apk' | head -n 1)" FlowPilot.apk
+          ls -lh FlowPilot.apk
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: FlowPilot v1.0
+          files: FlowPilot.apk
