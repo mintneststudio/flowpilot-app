@@ -11,6 +11,8 @@ import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.CookieManager;
+import android.webkit.WebStorage;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
@@ -279,6 +281,32 @@ public class FlowBrowserPlugin extends Plugin {
         });
     }
 
+    /* Session reset: cookies + web storage + cache/history clear.
+       Fingerprint ya location kuch nahi badalta. */
+    @PluginMethod
+    public void resetSession(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                CookieManager cm = CookieManager.getInstance();
+                cm.removeAllCookies(null);
+                cm.flush();
+                WebStorage.getInstance().deleteAllData();
+                if (webView != null) {
+                    webView.clearCache(true);
+                    webView.clearHistory();
+                    webView.clearFormData();
+                    webView.evaluateJavascript(
+                        "try{localStorage.clear();sessionStorage.clear();}catch(e){}", null);
+                }
+                JSObject ret = new JSObject();
+                ret.put("ok", true);
+                call.resolve(ret);
+            } catch (Exception e) {
+                call.reject("Session reset failed: " + e.getMessage());
+            }
+        });
+    }
+
     /* IP detect native side se: host khaali = apni IP, host diya = us proxy ki IP.
        WebView fetch/CORS ka masla nahi aata. Ek API fail to doosri. */
     @PluginMethod
@@ -307,9 +335,9 @@ public class FlowBrowserPlugin extends Plugin {
                 });
             }
             String[][] apis = {
-                {"https://ipapi.co/json/", "ip", "country_name", "city", "country_code"},
-                {"https://ipwho.is/", "ip", "country", "city", "country_code"},
-                {"https://freeipapi.com/api/json", "ipAddress", "countryName", "cityName", "countryCode"}
+                {"https://ipapi.co/json/", "ip", "country_name", "city", "country_code", "timezone"},
+                {"https://ipwho.is/", "ip", "country", "city", "country_code", "timezone"},
+                {"https://freeipapi.com/api/json", "ipAddress", "countryName", "cityName", "countryCode", "timeZone"}
             };
             String lastErr = "Net issue";
             JSObject ipOnly = null;
@@ -329,6 +357,7 @@ public class FlowBrowserPlugin extends Plugin {
                         ret.put("country", j.optString(api[2], ""));
                         ret.put("city", j.optString(api[3], ""));
                         ret.put("code", j.optString(api[4], ""));
+                        ret.put("timezone", tzOf(j, api[5]));
                         if (!ret.getString("country").isEmpty()) {
                             call.resolve(ret);
                             return;
@@ -349,6 +378,7 @@ public class FlowBrowserPlugin extends Plugin {
                             ipOnly.put("country", "");
                             ipOnly.put("city", "");
                             ipOnly.put("code", "");
+                            ipOnly.put("timezone", "");
                         }
                     } catch (Exception e) {
                         lastErr = cleanErr(e);
@@ -357,8 +387,8 @@ public class FlowBrowserPlugin extends Plugin {
                 if (ipOnly != null && ipOnly.getString("country").isEmpty()) {
                     String ip = ipOnly.getString("ip");
                     String[][] geo = {
-                        {"https://ipapi.co/" + ip + "/json/", "country_name", "city", "country_code"},
-                        {"https://ipwho.is/" + ip, "country", "city", "country_code"}
+                        {"https://ipapi.co/" + ip + "/json/", "country_name", "city", "country_code", "timezone"},
+                        {"https://ipwho.is/" + ip, "country", "city", "country_code", "timezone"}
                     };
                     for (String[] g : geo) {
                         try {
@@ -368,6 +398,7 @@ public class FlowBrowserPlugin extends Plugin {
                                 ipOnly.put("country", country);
                                 ipOnly.put("city", j.optString(g[2], ""));
                                 ipOnly.put("code", j.optString(g[3], ""));
+                                ipOnly.put("timezone", tzOf(j, g[4]));
                                 break;
                             }
                         } catch (Exception e) {
@@ -386,6 +417,13 @@ public class FlowBrowserPlugin extends Plugin {
         }).start();
     }
 
+    /* timezone field: kabhi string, kabhi {id: "..."} object. Sirf app mein dikhane ke liye. */
+    private static String tzOf(JSONObject j, String key) {
+        Object v = j.opt(key);
+        if (v instanceof JSONObject) return ((JSONObject) v).optString("id", "");
+        return j.optString(key, "");
+    }
+
     private static String cleanErr(Exception e) {
         String m = e.getMessage();
         if (m == null || m.isEmpty()) m = e.getClass().getSimpleName();
@@ -402,7 +440,7 @@ public class FlowBrowserPlugin extends Plugin {
                 : (HttpURLConnection) new URL(url).openConnection(proxy);
         conn.setConnectTimeout(10000);
         conn.setReadTimeout(10000);
-        conn.setRequestProperty("User-Agent", "FlowPilot/1.1 Android");
+        conn.setRequestProperty("User-Agent", "FlowPilot/1.4 Android");
         conn.setRequestProperty("Accept", "application/json");
         int code = conn.getResponseCode();
         InputStream in = code >= 200 && code < 400 ? conn.getInputStream() : conn.getErrorStream();
