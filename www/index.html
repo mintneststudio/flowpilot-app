@@ -82,7 +82,7 @@ h2{font-size:13.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercas
 <body>
 <header>
   <div class="logo">🚀</div>
-  <div><h1>FlowPilot</h1></div>
+  <div><h1>FlowPilot</h1><div style="font-size:12px;opacity:.85;font-weight:700">v1.4 · Website testing</div></div>
 </header>
 <main>
   <!-- PROFILES -->
@@ -135,7 +135,10 @@ h2{font-size:13.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercas
             <option value="de-DE">German</option>
           </select></div>
         <div><label>View size</label><div class="meta" id="deviceSize" style="font-size:14px;padding-top:14px"></div></div>
+        <div><label>Proxy</label><select id="proxyPreset"></select></div>
+        <div><label>Timezone (testing note)</label><select id="timezonePreset"></select></div>
       </div>
+      <div class="small" id="timezoneNote" style="margin-top:8px"></div>
     </div>
     <details class="advanced-steps" id="advancedSteps">
       <summary>Advanced steps</summary>
@@ -204,8 +207,11 @@ h2{font-size:13.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercas
     <div class="card">
       <h2>🌐 Your IP</h2>
       <div id="ipLine" style="font-size:15px;font-weight:700">IP: —</div>
+      <div class="meta" id="ipTimezone" style="margin-top:6px"></div>
       <div class="meta" id="ipWarn" style="margin-top:6px"></div>
       <button id="btnIp" class="btn-blu" style="width:100%;margin-top:12px">🌐 Detect IP</button>
+      <button id="btnResetSession" style="width:100%;margin-top:8px">🧹 Session reset — cookies &amp; storage clear</button>
+      <div class="meta" id="sessionState" style="margin-top:6px"></div>
       <label class="row" style="margin-top:14px;align-items:center">
         <span style="flex:3">Save IP &amp; Same IP warning</span>
         <input type="checkbox" id="ipSaveToggle" checked style="flex:0 0 auto;width:24px;height:24px">
@@ -223,9 +229,12 @@ h2{font-size:13.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercas
       <div id="dataList" class="small" style="margin-top:8px"></div>
       <button id="btnResetData" style="width:100%;margin-top:12px">Reset data counter</button>
     </div>
-    <h2>🔗 Proxy setup</h2>
+    <h2>🔗 Proxy list <span id="proxyCount"></span></h2>
+    <div class="row" style="margin-bottom:12px">
+      <button id="btnAddProxy" class="btn-grn">+ Add proxy</button>
+      <button id="btnCheckAllProxies" class="btn-blu">🔎 Check all</button>
+    </div>
     <div id="proxyList"></div>
-    <button id="btnProxyViewAll" style="width:100%;display:none"></button>
   </section>
 
   <!-- VIEW -->
@@ -270,6 +279,7 @@ const DEVICE_DEFS={
     userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15'}
 };
 const LANGUAGE_DEFS={'en-US':'English (US)','en-GB':'English (UK)','ur-PK':'Urdu','de-DE':'German'};
+const TIMEZONE_DEFS=['auto','Asia/Karachi','Asia/Dubai','Asia/Kolkata','Asia/Singapore','Europe/London','Europe/Berlin','America/New_York','America/Chicago','America/Denver','America/Los_Angeles','Australia/Sydney','UTC'];
 const SOURCE_DEFS={
   direct:{label:'Direct',source:'',medium:'',url:''},
   google:{label:'Google',source:'google',medium:'organic',url:'https://www.google.com/'},
@@ -353,8 +363,8 @@ function websiteFromSteps(steps,fallback){
 }
 function mkProfile(name,base){
   const website=base?String(base.website||websiteFromSteps(base.steps,base.page)):'https://example.com';
-  return{id:uid(),name,
-    proxy:{type:'http',host:'',port:'',user:'',pass:''},
+  return{id:uid(),name,proxyId:base?String(base.proxyId||''):'',
+    timezone:base&&TIMEZONE_DEFS.includes(base.timezone)?base.timezone:'auto',runs:0,
     behavior:'reader',website,steps:makeBehaviorSteps('reader',website),
     device:base&&DEVICE_DEFS[base.device]?base.device:'android',
     language:base&&LANGUAGE_DEFS[base.language]?base.language:'en-US',
@@ -367,7 +377,10 @@ function normProfile(p){
   const website=String(p.website||websiteFromSteps(steps,p.page));
   const behavior=BEHAVIOR_DEFS[p.behavior]?p.behavior:(steps.length?'custom':'reader');
   return{id:String(p.id||uid()),name:String(p.name||'Profile'),
-    proxy:Object.assign({type:'http',host:'',port:'',user:'',pass:''},p.proxy||{}),
+    proxyId:String(p.proxyId||''),
+    legacyProxy:p.proxy&&p.proxy.host?Object.assign({type:'http',host:'',port:'',user:'',pass:''},p.proxy):null,
+    timezone:TIMEZONE_DEFS.includes(p.timezone)?p.timezone:'auto',
+    runs:parseInt(p.runs,10)||0,
     behavior,website,
     steps:steps.length?steps:makeBehaviorSteps('reader',website),
     device:DEVICE_DEFS[p.device]?p.device:'android',
@@ -382,17 +395,49 @@ function load(){
   try{const s=JSON.parse(localStorage.getItem('flowpilot_app_v1'));
     if(s&&Array.isArray(s.profiles)&&s.profiles.length){
       s.profiles=s.profiles.map(normProfile);
+      s.proxies=Array.isArray(s.proxies)?s.proxies.map(normProxy).filter(Boolean):[];
+      s.profiles.forEach(pr=>{
+        if(pr.legacyProxy&&!s.proxies.some(x=>x.id===pr.proxyId)){
+          const key=[pr.legacyProxy.type,pr.legacyProxy.host,pr.legacyProxy.port,pr.legacyProxy.user].join('|');
+          let found=s.proxies.find(x=>[x.type,x.host,x.port,x.user].join('|')===key);
+          if(!found){found=normProxy({id:uid(),name:'Proxy '+(s.proxies.length+1),
+            ...pr.legacyProxy,saved:true,status:'Not checked'});s.proxies.push(found);}
+          pr.proxyId=found.id;
+        }
+        delete pr.legacyProxy;
+        if(pr.proxyId&&!s.proxies.some(x=>x.id===pr.proxyId))pr.proxyId='';
+      });
+      s.ownIpInfo=s.ownIpInfo||null;
       if(!s.profiles.some(p=>p.id===s.activeId))s.activeId=s.profiles[0].id;
-      s.showAll=!!s.showAll;s.proxyShowAll=!!s.proxyShowAll;
+      s.showAll=!!s.showAll;
       s.lastIp=s.lastIp||'';s.ipSave=s.ipSave!==false;
       s.ipHistory=Array.isArray(s.ipHistory)?s.ipHistory:[];
       return s;
     }}catch(e){}
   const p=mkProfile('Profile 1');
-  return{profiles:[p],activeId:p.id,showAll:false,proxyShowAll:false,lastIp:'',ipSave:true,ipHistory:[]};
+  return{profiles:[p],activeId:p.id,showAll:false,proxies:[],ownIpInfo:null,lastIp:'',ipSave:true,ipHistory:[]};
 }
 function save(){localStorage.setItem('flowpilot_app_v1',JSON.stringify(S));}
 function active(){return S.profiles.find(p=>p.id===S.activeId)||S.profiles[0];}
+function normProxy(x){
+  if(!x)return null;
+  return{id:String(x.id||uid()),name:String(x.name||'Proxy'),
+    type:x.type==='socks5'?'socks5':'http',host:String(x.host||''),
+    port:String(x.port||''),user:String(x.user||''),pass:String(x.pass||''),
+    saved:x.saved!==false,status:String(x.status||'Not checked'),
+    result:x.result&&x.result.ip?{ip:String(x.result.ip),country:String(x.result.country||''),
+      city:String(x.result.city||''),code:String(x.result.code||''),
+      timezone:String(x.result.timezone||'')}:null,
+    checkedAt:String(x.checkedAt||'')};
+}
+function proxyOf(p){return (S.proxies||[]).find(x=>x.id===(p&&p.proxyId))||null;}
+function resolvedTimezone(p){
+  if(p&&p.timezone&&p.timezone!=='auto')return p.timezone;
+  const px=proxyOf(p);
+  if(px&&px.result&&px.result.timezone)return px.result.timezone;
+  if(S.ownIpInfo&&S.ownIpInfo.timezone)return S.ownIpInfo.timezone;
+  try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}catch(e){return'UTC';}
+}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function log(m){const el=$('#log');el.textContent+=new Date().toLocaleTimeString()+' '+m+'\n';el.scrollTop=el.scrollHeight;}
 
@@ -406,7 +451,7 @@ function showScr(name){curScr=name;
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showScr(b.dataset.scr));
 
 /* ---------- profiles ---------- */
-function proxyLine(p){const x=p.proxy;return x.host?`Proxy ${x.type.toUpperCase()} ${x.host}:${x.port}`:'No proxy — own IP';}
+function proxyLine(p){const x=proxyOf(p);return x&&x.host?`Proxy ${x.name} · ${x.type.toUpperCase()} ${x.host}:${x.port}`:'No proxy — own IP';}
 function renderProfiles(){
   const list=$('#profileList');const show=S.showAll?S.profiles:S.profiles.slice(0,5);
   list.innerHTML=show.map((p,i)=>`
@@ -415,7 +460,7 @@ function renderProfiles(){
       <input class="pname" value="${esc(p.name)}" data-f="name">
       <span class="badge ${p.status==='Running'?'run':p.status==='Done'?'done':p.status==='Failed'?'fail':p.status==='Stopped'?'stop':''}">${p.status==='Running'?'▶ ':''}${esc(p.status)}</span>
     </div>
-    <div class="meta">${i+1} of ${S.profiles.length} · ${esc(behaviorLabel(p.behavior))} · ${p.steps.length} setups · ${esc(deviceOf(p).label)} · ${esc(LANGUAGE_DEFS[p.language]||p.language)} · ${esc(sourceLabel(p))} · ${esc(proxyLine(p))}${p.id===S.activeId?' · ● open':''}</div>
+    <div class="meta">${i+1} of ${S.profiles.length} · ${esc(behaviorLabel(p.behavior))} · ${p.steps.length} setups · ${esc(deviceOf(p).label)} · ${esc(LANGUAGE_DEFS[p.language]||p.language)} · ${esc(sourceLabel(p))} · ${esc(proxyLine(p))} · 🕐 ${esc(resolvedTimezone(p))} · ▶ ${p.runs||0} test runs${p.id===S.activeId?' · ● open':''}</div>
     <div class="row" style="margin-top:10px">
       <button data-act="open">${p.id===S.activeId?'Open ✓':'Open'}</button>
       <button data-act="dup">Duplicate</button>
@@ -433,7 +478,7 @@ function renderProfiles(){
     card.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
       const act=b.dataset.act;
       if(act==='open'){S.activeId=p.id;save();await applyProfileEnvironment(p);render();showScr('setups');}
-      if(act==='dup'){const c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' copy';c.status='Ready';c.dataEstBytes=0;c.steps.forEach(st=>st.id=uid());
+      if(act==='dup'){const c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' copy';c.status='Ready';c.dataEstBytes=0;c.runs=0;c.steps.forEach(st=>st.id=uid());
  S.profiles.splice(S.profiles.indexOf(p)+1,0,c);save();render();}
       if(act==='del'){if(S.profiles.length===1)return alert('One profile must stay.');
         if(!confirm('Delete '+p.name+'?'))return;
@@ -474,6 +519,14 @@ function syncSetupUI(p){
   $('#languagePreset').value=LANGUAGE_DEFS[p.language]?p.language:'en-US';
   const d=deviceOf(p);
   $('#deviceSize').textContent=d.width+' × '+d.height;
+  const pxSel=$('#proxyPreset');
+  pxSel.innerHTML='<option value="">No proxy — own IP</option>'+(S.proxies||[]).filter(x=>x.saved)
+    .map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.host)}:${esc(x.port)}${x.result&&x.result.country?' · '+esc(x.result.country):''}</option>`).join('');
+  pxSel.value=p.proxyId||'';
+  const tzSel=$('#timezonePreset');
+  tzSel.innerHTML=TIMEZONE_DEFS.map(t=>`<option value="${t}">${t==='auto'?'Auto — location se':' '+t}</option>`).join('');
+  tzSel.value=TIMEZONE_DEFS.includes(p.timezone)?p.timezone:'auto';
+  $('#timezoneNote').textContent='🕐 '+resolvedTimezone(p)+' — sirf app mein testing note hai, website ko nahi bheja jata.';
   const t=normTraffic(p.traffic,p.source);p.traffic=t;
   $('#trafficSource').value=t.source;
   $('#utmCampaign').value=t.campaign;
@@ -654,6 +707,15 @@ $('#languagePreset').onchange=async e=>{
   await applyProfileEnvironment(p);render();
   log('🌐 Language: '+LANGUAGE_DEFS[p.language]);
 };
+$('#proxyPreset').onchange=async e=>{
+  const p=active();p.proxyId=e.target.value;save();
+  await applyProfileEnvironment(p);render();
+  log('🔗 '+proxyLine(p));
+};
+$('#timezonePreset').onchange=e=>{
+  const p=active();p.timezone=e.target.value;save();render();
+  log('🕐 Timezone note: '+resolvedTimezone(p));
+};
 function trafficChanged(){
   const p=active();
   p.traffic={source:$('#trafficSource').value,custom:$('#customSource').value,
@@ -676,7 +738,7 @@ $('#btnCopyAll').onclick=()=>{
     x.steps=JSON.parse(JSON.stringify(p.steps));
     x.steps.forEach(st=>st.id=uid());
     x.behavior=p.behavior;x.website=p.website;x.device=p.device;
-    x.language=p.language;x.traffic=JSON.parse(JSON.stringify(p.traffic));
+    x.language=p.language;x.proxyId=p.proxyId;x.timezone=p.timezone;x.traffic=JSON.parse(JSON.stringify(p.traffic));
     x.source=p.source;
   }});
   save();render();alert('Setup copied to all '+S.profiles.length+' profiles.');
@@ -756,23 +818,47 @@ function parseProxyLink(raw){
 }
 window.__parseProxyLink=parseProxyLink;
 const proxyDrafts={},proxyLinks={},proxyResults={};
-function draftOf(p){
-  if(!proxyDrafts[p.id])proxyDrafts[p.id]={type:p.proxy.type||'http',host:p.proxy.host||'',
-    port:String(p.proxy.port||''),user:p.proxy.user||'',pass:p.proxy.pass||''};
-  return proxyDrafts[p.id];
+function draftOf(x){
+  if(!proxyDrafts[x.id])proxyDrafts[x.id]={name:x.name,type:x.type||'http',host:x.host||'',
+    port:String(x.port||''),user:x.user||'',pass:x.pass||''};
+  return proxyDrafts[x.id];
 }
 function draftKey(d){return JSON.stringify([d.type,d.host.trim(),String(d.port).trim(),d.user,d.pass]);}
+function savedKey(x){return JSON.stringify([x.type,x.host,String(x.port),x.user,x.pass]);}
+function proxyStatusLine(x){
+  if(!x.saved)return'Not saved — Check OK ke baad Save karo';
+  if(x.result&&x.result.ip)return (x.status==='OK'?'✅ OK · ':'')+fmtIp(x.result)
+    +(x.result.timezone?' · 🕐 '+x.result.timezone:'')
+    +(x.checkedAt?' · '+x.checkedAt:'');
+  return x.status||'Not checked';
+}
+async function checkOneProxy(x){
+  const d=draftOf(x);
+  if(!d.host.trim()||!String(d.port).trim())throw new Error('Address aur port likho, ya proxy link paste karo.');
+  const ip=await checkIp({...d});
+  proxyResults[x.id]={kind:'ok',ok:true,key:draftKey(d),ip,
+    text:'✅ OK · '+fmtIp(ip)+(ip.timezone?' · 🕐 '+ip.timezone:'')+' — ab Save dabao.'};
+  return ip;
+}
 function renderProxy(){
   const list=$('#proxyList');if(!list)return;
-  const show=S.proxyShowAll?S.profiles:S.profiles.slice(0,5);
-  list.innerHTML=show.map(p=>{const d=draftOf(p),r=proxyResults[p.id];
-    const canSave=!!(r&&r.ok&&r.key===draftKey(d));
+  const proxies=S.proxies||[];
+  const cnt=$('#proxyCount');if(cnt)cnt.textContent=proxies.length?'('+proxies.length+')':'';
+  const ap=active();
+  list.innerHTML=proxies.length?proxies.map(x=>{const d=draftOf(x),r=proxyResults[x.id];
+    const dirty=draftKey(d)!==savedKey(x)||d.name!==x.name;
+    const canSave=!!(r&&r.ok&&r.key===draftKey(d)&&(!x.saved||dirty));
+    const inUse=ap&&ap.proxyId===x.id;
+    const usedBy=S.profiles.filter(pr=>pr.proxyId===x.id).length;
     return `
-  <div class="card" data-id="${p.id}">
-    <b>${esc(p.name)}</b>${p.id===S.activeId?' <span class="badge">● open</span>':''}
-    <div class="meta">${esc(proxyLine(p))} · ${fmtMB(p.dataEstBytes||0)}</div>
+  <div class="card" data-id="${x.id}">
+    <div class="row">
+      <input class="pname" data-role="name" value="${esc(d.name)}">
+      <span class="badge ${x.saved&&x.status==='OK'?'done':''}">${x.saved?esc(x.status||'Saved'):'New'}</span>
+    </div>
+    <div class="meta">${esc(proxyStatusLine(x))}${usedBy?' · '+usedBy+' profile(s) mein select':''}${inUse?' · ● open profile mein hai':''}</div>
     <label>Proxy link paste karo</label>
-    <input data-role="link" value="${esc(proxyLinks[p.id]||'')}" placeholder="host:port:username:password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input data-role="link" value="${esc(proxyLinks[x.id]||'')}" placeholder="host:port:username:password" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="grid2">
       <div><label>Type</label><select data-f="type">
         <option value="http" ${d.type==='http'?'selected':''}>HTTP</option>
@@ -788,28 +874,31 @@ function renderProxy(){
       <button data-act="check" class="btn-blu">🔎 Check</button>
       <button data-act="save" class="btn-grn" ${canSave?'':'disabled'}>💾 Save</button>
     </div>
-    ${p.proxy.host?'<button data-act="remove" style="width:100%;margin-top:8px">Proxy hatao</button>':''}
+    <div class="row" style="margin-top:8px">
+      <button data-act="use" ${x.saved?'':'disabled'}>${inUse?'✓ Open profile mein hai':'Use in open profile'}</button>
+      <button data-act="del">Delete</button>
+    </div>
     <div class="proxy-result ${r?'show '+r.kind:''}" data-role="result">${r?esc(r.text):''}</div>
-  </div>`;}).join('');
-  const va=$('#btnProxyViewAll');
-  if(S.profiles.length>5){va.style.display='block';va.textContent=S.proxyShowAll?'Hide — show only 5':`View all ${S.profiles.length} profiles`;}
-  else va.style.display='none';
-  list.querySelectorAll('.card').forEach(card=>{
-    const p=S.profiles.find(x=>x.id===card.dataset.id);if(!p)return;
-    const d=draftOf(p);
+  </div>`;}).join('')
+  :'<div class="card small">Koi proxy nahi hai. + Add proxy dabao, link paste karo, Check karo, OK aaye to Save karo.</div>';
+  list.querySelectorAll('.card[data-id]').forEach(card=>{
+    const x=proxies.find(v=>v.id===card.dataset.id);if(!x)return;
+    const d=draftOf(x);
     const resultEl=card.querySelector('[data-role=result]');
     const saveBtn=card.querySelector('[data-act=save]');
-    const showResult=(kind,text)=>{proxyResults[p.id]={kind,text,ok:kind==='ok',key:draftKey(d)};
+    const showResult=(kind,text,ip)=>{proxyResults[x.id]={kind,text,ok:kind==='ok',key:draftKey(d),ip:ip||null};
       resultEl.className='proxy-result show '+kind;resultEl.textContent=text;
       saveBtn.disabled=!(kind==='ok');};
-    const invalidate=()=>{const r=proxyResults[p.id];
-      if(r&&r.ok&&r.key!==draftKey(d)){saveBtn.disabled=true;}};
+    const invalidate=()=>{const r=proxyResults[x.id];
+      if(r&&r.ok&&r.key!==draftKey(d))saveBtn.disabled=true;};
+    const nameInp=card.querySelector('[data-role=name]');
+    nameInp.oninput=()=>{d.name=nameInp.value;};
     card.querySelectorAll('[data-f]').forEach(inp=>{
       inp.oninput=()=>{d[inp.dataset.f]=inp.value;invalidate();};
       inp.onchange=()=>{d[inp.dataset.f]=inp.value;invalidate();};});
     const linkInp=card.querySelector('[data-role=link]');
     linkInp.oninput=()=>{
-      proxyLinks[p.id]=linkInp.value;
+      proxyLinks[x.id]=linkInp.value;
       const parsed=parseProxyLink(linkInp.value);
       if(parsed){Object.assign(d,parsed);
         card.querySelectorAll('[data-f]').forEach(inp=>{inp.value=d[inp.dataset.f];});
@@ -822,40 +911,75 @@ function renderProxy(){
     };
     card.querySelector('[data-act=check]').onclick=async ev=>{
       const btn=ev.currentTarget;
-      if(!d.host.trim()||!String(d.port).trim()){
-        showResult('fail','Address aur port likho, ya proxy link paste karo.');saveBtn.disabled=true;return;}
       btn.disabled=true;btn.textContent='Checking…';saveBtn.disabled=true;
-      showResult('info','Proxy check ho raha hai…');
+      showResult('info','Proxy check ho raha hai…');saveBtn.disabled=true;
       try{
-        const ip=await checkIp({...d});
+        const ip=await checkOneProxy(x);
         $('#ipLine').textContent=fmtIp(ip);
-        const rec=recordIp(ip);
-        showResult('ok','✅ OK · '+fmtIp(ip)+(rec&&rec.isSame?' · Same IP as last time':'')+' — ab Save dabao.');
+        if(ip.timezone)$('#ipTimezone').textContent='🕐 '+ip.timezone;
+        recordIp(ip);
+        showResult('ok',proxyResults[x.id].text,ip);
       }catch(e){
+        x.status='Fail';save();
         showResult('fail','❌ Fail · '+(e.message||e));saveBtn.disabled=true;
       }finally{btn.disabled=false;btn.textContent='🔎 Check';}
     };
     saveBtn.onclick=async()=>{
-      const r=proxyResults[p.id];
+      const r=proxyResults[x.id];
       if(!r||!r.ok||r.key!==draftKey(d))return;
-      p.proxy={type:d.type,host:d.host.trim(),port:String(d.port).trim(),user:d.user,pass:d.pass};
+      x.name=d.name.trim()||x.name;x.type=d.type;x.host=d.host.trim();
+      x.port=String(d.port).trim();x.user=d.user;x.pass=d.pass;
+      x.saved=true;x.status='OK';x.result=r.ip||x.result;
+      x.checkedAt=new Date().toLocaleString();
       save();
-      if(p.id===S.activeId)await applyProfileEnvironment(p);
-      renderProxy();
-      const card2=list.querySelector(`.card[data-id="${p.id}"] [data-role=result]`);
-      if(card2){card2.className='proxy-result show ok';
-        card2.textContent='💾 Saved ✓ '+proxyLine(p);}
-      proxyResults[p.id]={kind:'ok',ok:true,key:draftKey(d),text:'💾 Saved ✓ '+proxyLine(p)};
+      if(active()&&active().proxyId===x.id)await applyProfileEnvironment(active());
+      proxyResults[x.id]={kind:'ok',ok:true,key:draftKey(d),ip:x.result,
+        text:'💾 Saved ✓ '+x.name+' · '+x.host+':'+x.port};
+      render();
     };
-    const rm=card.querySelector('[data-act=remove]');
-    if(rm)rm.onclick=async()=>{
-      p.proxy={type:'http',host:'',port:'',user:'',pass:''};
-      proxyDrafts[p.id]={...p.proxy};proxyLinks[p.id]='';proxyResults[p.id]=null;
-      save();if(p.id===S.activeId)await applyProfileEnvironment(p);renderProxy();};
+    card.querySelector('[data-act=use]').onclick=async()=>{
+      const p=active();if(!p||!x.saved)return;
+      p.proxyId=x.id;save();await applyProfileEnvironment(p);render();
+      log('🔗 '+p.name+' · '+proxyLine(p));
+    };
+    card.querySelector('[data-act=del]').onclick=async()=>{
+      if(!confirm('Delete proxy '+x.name+'?'))return;
+      S.proxies=(S.proxies||[]).filter(v=>v.id!==x.id);
+      S.profiles.forEach(pr=>{if(pr.proxyId===x.id)pr.proxyId='';});
+      delete proxyDrafts[x.id];delete proxyLinks[x.id];delete proxyResults[x.id];
+      save();await applyProfileEnvironment(active());render();
+    };
   });
   renderData();renderIpHistory();
 }
-$('#btnProxyViewAll').onclick=()=>{S.proxyShowAll=!S.proxyShowAll;save();renderProxy();};
+$('#btnAddProxy').onclick=()=>{
+  const x=normProxy({id:uid(),name:'Proxy '+((S.proxies||[]).length+1),
+    type:'http',host:'',port:'',user:'',pass:'',saved:false,status:'Not checked'});
+  S.proxies=S.proxies||[];S.proxies.push(x);save();renderProxy();
+};
+$('#btnCheckAllProxies').onclick=async ev=>{
+  const btn=ev.currentTarget;const proxies=S.proxies||[];
+  if(!proxies.length){alert('Pehle proxy add karo.');return;}
+  btn.disabled=true;btn.textContent='Checking…';
+  let ok=0,fail=0;
+  for(const x of proxies){
+    try{
+      const ip=await checkOneProxy(x);
+      if(x.saved&&draftKey(draftOf(x))===savedKey(x)){
+        x.status='OK';x.result=ip;x.checkedAt=new Date().toLocaleString();
+      }
+      ok++;
+    }catch(e){
+      fail++;
+      proxyResults[x.id]={kind:'fail',ok:false,key:draftKey(draftOf(x)),
+        text:'❌ Fail · '+(e.message||e)};
+      if(x.saved)x.status='Fail';
+    }
+    save();renderProxy();
+  }
+  btn.disabled=false;btn.textContent='🔎 Check all';
+  log('🔎 Proxy check all: '+ok+' OK · '+fail+' Fail');
+};
 $('#btnResetData').onclick=()=>{S.profiles.forEach(p=>p.dataEstBytes=0);save();renderProxy();};
 $('#btnClearIpHistory').onclick=()=>{S.ipHistory=[];S.lastIp='';save();renderIpHistory();
   const w=$('#ipWarn');if(w)w.textContent='';};
@@ -864,16 +988,16 @@ $('#ipSaveToggle').onchange=e=>{S.ipSave=e.target.checked;save();renderIpHistory
 /* ---------- proxy + IP ---------- */
 async function applyProxy(p){
   if(!Native)return;
-  const x=p.proxy;
+  const x=proxyOf(p)||{type:'http',host:'',port:'',user:'',pass:''};
   try{
     if(x.host&&x.port)await Native.setProxy({type:x.type,host:x.host.trim(),port:parseInt(x.port),username:x.user||'',password:x.pass||''});
     else await Native.clearProxy();
   }catch(e){log('Proxy error: '+(e.message||e));}
 }
 const IP_APIS=[
-  {url:'https://ipapi.co/json/',get:j=>j.ip?{ip:j.ip,country:j.country_name||'',city:j.city||'',code:j.country_code||''}:null},
-  {url:'https://ipwho.is/',get:j=>(j.success!==false&&j.ip)?{ip:j.ip,country:j.country||'',city:j.city||'',code:j.country_code||''}:null},
-  {url:'https://freeipapi.com/api/json',get:j=>j.ipAddress?{ip:j.ipAddress,country:j.countryName||'',city:j.cityName||'',code:j.countryCode||''}:null},
+  {url:'https://ipapi.co/json/',get:j=>j.ip?{ip:j.ip,country:j.country_name||'',city:j.city||'',code:j.country_code||'',timezone:j.timezone||''}:null},
+  {url:'https://ipwho.is/',get:j=>(j.success!==false&&j.ip)?{ip:j.ip,country:j.country||'',city:j.city||'',code:j.country_code||'',timezone:(j.timezone&&j.timezone.id)||''}:null},
+  {url:'https://freeipapi.com/api/json',get:j=>j.ipAddress?{ip:j.ipAddress,country:j.countryName||'',city:j.cityName||'',code:j.countryCode||'',timezone:j.timeZone||''}:null},
 ];
 async function fetchJsonTimeout(url,ms){
   const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms||8000);
@@ -892,13 +1016,13 @@ async function checkIpViaFetch(){
   }
   if(!ipOnly){
     try{const j=await fetchJsonTimeout('https://api.ipify.org?format=json');
-      if(j.ip)ipOnly={ip:j.ip,country:'',city:'',code:''};}catch(e){lastErr=e;}
+      if(j.ip)ipOnly={ip:j.ip,country:'',city:'',code:'',timezone:''};}catch(e){lastErr=e;}
   }
   if(ipOnly&&!ipOnly.country){
     for(const u of ['https://ipapi.co/'+ipOnly.ip+'/json/','https://ipwho.is/'+ipOnly.ip]){
       try{const j=await fetchJsonTimeout(u);
         const got={ip:ipOnly.ip,country:j.country_name||j.country||'',city:j.city||'',
-          code:j.country_code||''};
+          code:j.country_code||'',timezone:j.timezone&&(j.timezone.id||j.timezone)||''};
         if(got.country)return got;}catch(e){lastErr=e;}
     }
     return ipOnly;
@@ -914,7 +1038,7 @@ async function checkIp(proxy){
         ?{type:proxy.type||'http',host:proxy.host.trim(),port:parseInt(proxy.port,10),
           username:proxy.user||'',password:proxy.pass||''}
         :{type:'http',host:'',port:0,username:'',password:''});
-      if(r&&r.ip)return{ip:r.ip,country:r.country||'',city:r.city||'',code:r.code||''};
+      if(r&&r.ip)return{ip:r.ip,country:r.country||'',city:r.city||'',code:r.code||'',timezone:r.timezone||''};
       throw new Error('IP nahi mili');
     }catch(e){throw new Error(String((e&&e.message)||e).replace(/^Error:\s*/i,''));}
   }
@@ -935,13 +1059,29 @@ async function detectOwnIp(){
   try{
     const ip=await checkIp(null);
     $('#ipLine').textContent=fmtIp(ip);
-    recordIp(ip);
+    S.ownIpInfo=ip;save();
+    const tz=$('#ipTimezone');if(tz)tz.textContent=ip.timezone?'🕐 '+ip.timezone+' — app note':'';
+    recordIp(ip);renderProfiles();syncSetupUI(active());
   }catch(e){
     $('#ipLine').textContent='IP: —';
     const w=$('#ipWarn');if(w)w.textContent='IP detect fail — '+(e.message||e);
   }finally{if(btn){btn.disabled=false;btn.textContent='🌐 Detect IP';}}
 }
 $('#btnIp').onclick=detectOwnIp;
+$('#btnResetSession').onclick=async ev=>{
+  const btn=ev.currentTarget;btn.disabled=true;
+  const st=$('#sessionState');
+  try{
+    if(Native&&Native.resetSession)await Native.resetSession();
+    else if(frame&&frame.contentWindow){
+      try{frame.contentWindow.localStorage.clear();frame.contentWindow.sessionStorage.clear();}catch(e){}
+    }
+    if(st)st.textContent='🧹 Session reset ho gaya — cookies aur storage clear.';
+    log('🧹 Session reset — cookies/storage clear');
+  }catch(e){
+    if(st)st.textContent='Session reset fail — '+(e.message||e);
+  }finally{btn.disabled=false;}
+};
 
 
 /* ---------- view + device/language environment ---------- */
@@ -995,7 +1135,7 @@ function waitPageLoad(timeoutMs){
 async function loadRawPage(p,url,wait=true){
   $('#addr').value=url;
   $('#viewMeta').textContent=p.name+' · '+deviceOf(p).label+' · '
-    +(LANGUAGE_DEFS[p.language]||p.language)+' · '+sourceLabel(p)+' · '+proxyLine(p);
+    +(LANGUAGE_DEFS[p.language]||p.language)+' · 🕐 '+resolvedTimezone(p)+' · '+sourceLabel(p)+' · '+proxyLine(p);
   sizeViewBox(p);
   let loaded=null;
   if(Native){
@@ -1264,9 +1404,10 @@ async function execStep(p,st){
   return{ok:false,skipped:true,reason:'Unknown step'};
 }
 async function runProfile(p){
+  p.runs=(parseInt(p.runs,10)||0)+1;
   p.status='Running';S.activeId=p.id;runningProfileId=p.id;runStepStates={};
   save();render();
-  log('▶ '+p.name+' · '+behaviorLabel(p.behavior)+' · '+deviceOf(p).label
+  log('▶ '+p.name+' · test run #'+p.runs+' · '+behaviorLabel(p.behavior)+' · '+deviceOf(p).label
     +' · '+(LANGUAGE_DEFS[p.language]||p.language)+' · '+sourceLabel(p)
     +' · '+proxyLine(p));
   await applyProfileEnvironment(p);
@@ -1326,7 +1467,8 @@ $('#btnStop').onclick=()=>{stopFlag=true;log('■ Stopping…');};
 function render(){
   renderProfiles();renderSteps();renderProxy();
   const p=active();
-  $('#runSummary').textContent=`${p.name} · ${behaviorLabel(p.behavior)} · ${p.steps.length} steps · ${deviceOf(p).label} ${deviceOf(p).width}×${deviceOf(p).height} · ${LANGUAGE_DEFS[p.language]||p.language} · ${sourceLabel(p)} · ${proxyLine(p)} · ${S.profiles.length} profiles total`;
+  const totalRuns=S.profiles.reduce((a,x)=>a+(parseInt(x.runs,10)||0),0);
+  $('#runSummary').textContent=`${p.name} · ${behaviorLabel(p.behavior)} · ${p.steps.length} steps · ${deviceOf(p).label} ${deviceOf(p).width}×${deviceOf(p).height} · ${LANGUAGE_DEFS[p.language]||p.language} · 🕐 ${resolvedTimezone(p)} · ${sourceLabel(p)} · ${proxyLine(p)} · ${S.profiles.length} profiles · ${totalRuns} test runs total`;
   renderRunSteps();sizeViewBox(p);
   if(curScr==='view'){positionNative();}
 }
