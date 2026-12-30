@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -41,3 +44,16 @@ jobs:
         with:
           name: FlowPilot-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish Release v1.4 (direct FlowPilot.apk)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk FlowPilot.apk
+          if gh release view v1.4 >/dev/null 2>&1; then
+            echo "Release v1.4 already exists, skipping."
+          else
+            gh release create v1.4 FlowPilot.apk \
+              --title "FlowPilot v1.4" \
+              --notes "Proxy list (add/paste/edit/delete/select, check all, save after OK), own/proxy IP country-city-timezone detect, profiles with behavior/device/language/UTM source, run one or all with live status and test-run count, session reset. Website testing app."
+          fi
