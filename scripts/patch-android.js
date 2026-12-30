@@ -47,6 +47,9 @@ if (!gradle.includes('androidx.webkit')) {
     'dependencies {\n    implementation "androidx.webkit:webkit:1.12.1"');
   fs.writeFileSync(gradlePath, gradle);
 }
+gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 14')
+  .replace(/versionName\s+"[^"]*"/, 'versionName "1.4"');
+fs.writeFileSync(gradlePath, gradle);
 console.log('build.gradle patched');
 
 // 4. Allow http pages in the profile browser
